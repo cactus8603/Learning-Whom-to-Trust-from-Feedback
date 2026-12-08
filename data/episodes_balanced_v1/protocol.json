@@ -1,0 +1,20 @@
+{
+ "T": 80,
+ "window": 10,
+ "high": 0.8,
+ "low": 0.2,
+ "block_lengths": [
+  10,
+  20,
+  40
+ ],
+ "n_per_length": 24,
+ "seed": 20261206,
+ "episodes_sha256": "0df35a82be6c7a030d38b03074621237290d64614398b985dce7642b40a4c2af",
+ "episodes_sha256_with_twins": "cd65c63f2904b4aff32eb1909b5671af50c7718446de701499aa9c8f68b0d5e6",
+ "notes": [
+  "Blocks alternate A better / B better starting with A; always-A = 50%.",
+  "Per-10-trial quotas identical to episodes_v3. All episodes are held_out (test image pool).",
+  "Generated after seeing episodes_v3 model results; post-review, exploratory."
+ ]
+}

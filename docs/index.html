@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Whom to Trust from Feedback</title>
+<meta name="description" content="How history format shapes in-context learning of changing advisor reliability in vision-language models. NeuroAI 2.0 Workshop at AAAI-27.">
+<meta property="og:title" content="Learning Whom to Trust from Feedback">
+<meta property="og:description" content="How History Format Shapes In-Context Learning in Vision-Language Models (NeuroAI 2.0 Workshop at AAAI-27)">
+<meta property="og:image" content="teaser.png">
+<style>
+  :root {
+    --ink: #1d2330;
+    --muted: #5b6475;
+    --line: #e3e6ec;
+    --bg: #ffffff;
+    --soft: #f5f7fa;
+    --accent: #1f5fa8;
+    --raw: #a33d2e;
+    --rawc: #8a5a12;
+    --corr: #11705a;
+    --sum: #1f5fa8;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 56px 24px 72px; }
+  header { text-align: center; }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: clamp(28px, 4.4vw, 40px);
+    line-height: 1.2;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(18px, 2.6vw, 23px);
+    color: var(--muted);
+    margin: 0 0 22px;
+    line-height: 1.35;
+  }
+  .authors { font-size: 19px; margin: 0; }
+  .authors span { white-space: nowrap; margin: 0 10px; }
+  .affil { color: var(--muted); font-size: 15px; margin: 6px 0 0; }
+  .affil span { white-space: nowrap; margin: 0 10px; }
+  .venue {
+    display: inline-block;
+    margin: 4px 0 0;
+    padding: 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14px;
+    color: var(--muted);
+    background: var(--soft);
+  }
+  .links { margin: 26px 0 0; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .btn:hover { background: #343c4e; }
+  .btn.disabled { background: #c9ced8; color: #fff; cursor: default; }
+  .btn svg { width: 18px; height: 18px; fill: currentColor; }
+  figure { margin: 48px 0 0; }
+  figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fff; }
+  figcaption { font-size: 14.5px; color: var(--muted); margin-top: 12px; line-height: 1.55; }
+  h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 25px;
+    margin: 52px 0 14px;
+    text-align: center;
+  }
+  p { margin: 0 0 14px; }
+  .abstract { text-align: justify; hyphens: auto; }
+  .fmt { font-variant: small-caps; font-weight: 600; letter-spacing: 0.02em; }
+  .fmt.raw { color: var(--raw); }
+  .fmt.rawc { color: var(--rawc); }
+  .fmt.corr { color: var(--corr); }
+  .fmt.sum { color: var(--sum); }
+  pre {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin: 0;
+  }
+  .bib { position: relative; }
+  .copy {
+    position: absolute; top: 10px; right: 10px;
+    font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 6px 10px; border-radius: 6px;
+    border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer;
+  }
+  .copy:hover { color: var(--ink); }
+  footer { margin-top: 56px; text-align: center; font-size: 13px; color: var(--muted); }
+  footer a { color: var(--muted); }
+  @media (max-width: 560px) {
+    main { padding-top: 36px; }
+    .abstract { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Learning Whom to Trust from Feedback</h1>
+    <p class="subtitle">How History Format Shapes In-Context Learning in Vision-Language Models</p>
+    <div class="venue">NeuroAI 2.0 Workshop at AAAI-27</div>
+    <div class="links">
+      <span class="btn disabled" aria-disabled="true" title="The paper PDF will be added soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 13h8v1.6H8V13zm0 3.4h8V18H8v-1.6z"/></svg>
+        Paper (coming soon)
+      </span>
+      <a class="btn" href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        Code
+      </a>
+    </div>
+  </header>
+
+  <figure>
+    <img src="teaser.png" alt="Task schematic, the three history formats, and switching after reversals for five open models" width="1540" height="948">
+    <figcaption>
+      Open models switch after reversals as far as the counts they are given allow, but barely from full trial records.
+      (a) Predictions use past history and current reports; the outcome is revealed afterward and enters the next trial's history.
+      (b) <span class="fmt raw">Raw</span> lists reports and outcome labels, <span class="fmt rawc">Raw+Correctness</span> appends who was correct,
+      and <span class="fmt corr">Correctness-only</span> keeps only those correctness statements.
+      (c) Reversal adaptation for five open models (dots); diamonds show the count rule over the same window.
+    </figcaption>
+  </figure>
+
+  <h2>Abstract</h2>
+  <div class="abstract">
+    <p>Learning whom to trust when an advisor's reliability changes is a classic test of context-dependent learning in people. We adapt a human advice-taking task to test whether vision-language models (VLMs) track changing advisor reliability in context, and how this depends on the history format: <span class="fmt raw">Raw</span> (reports and outcome labels), <span class="fmt rawc">Raw+Correctness</span> (<span class="fmt raw">Raw</span> plus who was correct), <span class="fmt corr">Correctness-only</span> (who was correct), or <span class="fmt sum">Summary</span> (counts of correct trials). Always following the initially better advisor tracks nothing yet scores 64.8% accuracy, above every open model with any of these formats, so we measure <em>adaptation</em>: how much more often a model follows the new better advisor after a reversal than before it.</p>
+    <p>With <span class="fmt raw">Raw</span>, five open-weight VLMs answering directly showed no adaptation on average (&minus;0.03; Bayesian volatility learner +0.92) and tended to repeat the previous outcome; with our original prompt, masking the outcome label in <span class="fmt rawc">Raw+Correctness</span> removed most of this repetition. Adaptation was weak with <span class="fmt corr">Correctness-only</span> (+0.19) and <span class="fmt sum">Summary</span> (+0.10) and smaller with <span class="fmt rawc">Raw+Correctness</span> (+0.05). With <span class="fmt corr">Correctness-only</span>, it nearly vanished after a large accumulated lead (+0.06 vs. +0.32 after a small one). Given counts of correct trials, however, the open models switched as far as a count rule over the supplied window does: strongly with five- or ten-trial counts (.85&ndash;1.00), barely with twenty-trial counts.</p>
+    <p>In post hoc experiments with two 8B models, keeping only the last ten correctness statements raised adaptation from .09 and .11 to .54 and .63, whereas adding reports and outcome labels to the same ten records reduced it to .08 and .07; a compact prompt narrowed the last-ten <span class="fmt corr">Correctness-only</span> advantage over <span class="fmt raw">Raw</span>. In contrast, two proprietary reasoning models learned from <span class="fmt raw">Raw</span>, and across balanced schedules GPT-6-Astra's fitted hazard rose with the true reversal rate (.02, .05, .10 for .013, .038, .088). In a changing-bandit task with human data, participants' forgetting rose with the hazard rate (probability of change), but the open models' forgetting changed little. Open models thus fail not in acting on evidence about advisors but in extracting it from long or cluttered trial records.</p>
+  </div>
+
+  <footer>
+    Code released under the MIT License &middot; <a href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback">GitHub repository</a>
+  </footer>
+</main>
+</body>
+</html>

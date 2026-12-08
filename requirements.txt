@@ -1,0 +1,14 @@
+# Install PyTorch first for your system, e.g. (CUDA 12.6):
+#   pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
+transformers==4.57.1
+accelerate==1.11.0
+tokenizers==0.22.2
+safetensors==0.8.0
+huggingface_hub==0.36.2
+numpy==2.2.6
+scipy==1.15.3
+pillow==11.3.0
+matplotlib==3.11.2
+pyarrow==25.0.1      # Psych-101 build only
+anthropic            # proprietary-model runs only (api_batch.py, api_runner.py --provider anthropic)
+pytest

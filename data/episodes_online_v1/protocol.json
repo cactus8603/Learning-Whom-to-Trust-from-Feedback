@@ -1,0 +1,21 @@
+{
+ "T": 160,
+ "period": 80,
+ "window": 10,
+ "high": 0.8,
+ "low": 0.2,
+ "n_analysis_pairs": 28,
+ "reserve_pairs": 2,
+ "seed": 20261208,
+ "orders": {
+  "SF": "slow (40-trial blocks) then fast (10-trial blocks)",
+  "FS": "fast then slow"
+ },
+ "episodes_sha256": "2d2f40b98cf587eb3d02367e3ea602f29dc69e27034331eb14032641fa6266bb",
+ "episodes_sha256_with_twins": "86587eaba92b74a68d012dd57a74f22162741015139485b8f8e357799d484ddc",
+ "notes": [
+  "Online-volatility experiment, post hoc, written before any calls.",
+  "No reversal at trial 80/81; cumulative lead zero after trial 80.",
+  "Per-10-trial quotas identical to episodes_v3. Reserve pilot pairs on_r000/on_r001 are never analysed."
+ ]
+}
