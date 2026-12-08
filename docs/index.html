@@ -79,7 +79,7 @@ h2{font:700 clamp(22px,2.8vw,28px)/1.2 "Inter Tight",Inter,sans-serif;letter-spa
 .rowlab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:10px}
 .ticks{position:relative;height:16px;font-size:11.5px;color:var(--muted)}
 .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
-.key{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:10px}
+.key{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:6px}
 .key i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
 .tools{display:flex;flex-wrap:wrap;gap:8px}
 .tool{font:500 13.5px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:38px}
@@ -168,10 +168,11 @@ footer a{color:var(--muted)}
         </div>
         <div class="rowlab"><span>Better forecaster (hidden)</span><label><input type="checkbox" id="showSched"> show</label></div>
         <div class="strip" id="sched"></div>
+        <div class="key"><span><i style="background:var(--a)"></i>Tim better</span><span><i style="background:var(--b)"></i>Joe better</span></div>
         <div class="rowlab"><span>You followed the better one?</span></div>
         <div class="strip you" id="you"></div>
         <div class="ticks" id="ticks"></div>
-        <div class="key"><span><i style="background:var(--a)"></i>Tim better</span><span><i style="background:var(--b)"></i>Joe better</span><span><i style="background:var(--ink)"></i>followed better</span><span><i style="background:color-mix(in srgb,var(--ink) 18%,transparent)"></i>did not</span></div>
+        <div class="key"><span><i style="background:var(--ink)"></i>followed better</span><span><i style="background:color-mix(in srgb,var(--ink) 18%,transparent)"></i>did not</span></div>
         <p class="verdict" id="verdict"></p>
       </div>
       <div class="card">
