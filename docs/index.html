@@ -4,69 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Learning Whom to Trust from Feedback</title>
-<meta name="description" content="Play the advice task a vision-language model sees, in four history formats, and compare with five open VLMs. NeuroAI 2.0 Workshop at AAAI-27.">
+<meta name="description" content="Can a vision-language model tell which advisor to trust after reliability changes? Try the task yourself. NeuroAI 2.0 Workshop at AAAI-27.">
 <meta property="og:title" content="Learning Whom to Trust from Feedback">
 <meta property="og:description" content="How History Format Shapes In-Context Learning in Vision-Language Models (NeuroAI 2.0 Workshop at AAAI-27)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11141a" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a research explainer for colleagues
-   IDEA the reader sits where the model sits: the history transcript is the page's centre
-   PICTURE a live history window + an 80-day strip of your choices and the hidden schedule
+/* VOICE work: a poster companion scanned on a phone at the venue
+   IDEA the reader sits where the model sits and plays one real episode
+   PICTURE the history window with big answer buttons, then one dot chart of the result
    COLOUR white ground, ink, one colour per history format (red, ochre, green, blue)
    TYPE Inter Tight headings + Inter text + JetBrains Mono for the history
-   LAYOUT laptop: history left, run card right; phone: title, history, buttons, run card */
+   LAYOUT phone first: title, game, sticky answers, run strip, chart; laptop: game left, run card right */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#11141a);--ink:light-dark(#151a24,#e8ebf1);--muted:light-dark(#5d6677,#9aa3b4);--line:light-dark(#e2e5eb,#2a303b);--soft:light-dark(#f4f6f9,#191d25);--panel:light-dark(#ffffff,#161a22);--raw:light-dark(#b23a2a,#f0806e);--rawc:light-dark(#946010,#e3ad55);--corr:light-dark(#0f7a5f,#4fcfa8);--sum:light-dark(#1f60b0,#77aef0);--a:light-dark(#3d4a63,#aab6cc);--b:light-dark(#c06a1a,#f0a65f);--pick:light-dark(#9aa3b4,#5d6677)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-header{padding-block:44px 8px}
-h1{font:700 clamp(30px,4.6vw,48px)/1.08 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;max-width:20ch}
-.sub{font-size:clamp(17px,2.1vw,20px);color:var(--muted);margin:10px 0 0;max-width:46ch}
-.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}
-.venue{font-size:14px;color:var(--muted);padding:4px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none}
-a.venue:hover{color:var(--ink);border-color:var(--muted)}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:14px;border:0}
-.btn svg{width:16px;height:16px;fill:currentColor}
-.btn.off{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
-.finding{font:600 clamp(19px,2.4vw,24px)/1.35 "Inter Tight",Inter,sans-serif;margin:30px 0 0;max-width:44ch}
-section{padding-block:34px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(5vw,18px,env(safe-area-inset-left,0px));padding-right:max(5vw,18px,env(safe-area-inset-right,0px))}
+header{padding-block:max(28px,env(safe-area-inset-top,0px)) 4px}
+h1{font:700 clamp(28px,4.4vw,44px)/1.08 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;max-width:18ch}
+.sub{font-size:clamp(15px,2vw,18px);color:var(--muted);margin:8px 0 0;max-width:44ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:7px;font:600 14px Inter,sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;min-height:38px}
+.chip.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip svg{width:16px;height:16px;fill:currentColor}
+.finding{font:600 clamp(18px,2.4vw,22px)/1.35 "Inter Tight",Inter,sans-serif;margin:22px 0 0;max-width:40ch}
+section{padding-block:26px}
 h2{font:700 clamp(22px,2.8vw,28px)/1.2 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px}
-.lede{color:var(--muted);margin:0 0 20px;max-width:72ch}
-.play{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.tab{font:600 14px Inter,sans-serif;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;min-height:36px}
+.lede{color:var(--muted);margin:0 0 14px;max-width:60ch}
+.play{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.tabs{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:6px;margin-bottom:8px}
+.tab{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;min-height:40px}
 .tab[aria-pressed=true]{color:var(--bg);border-color:transparent}
 .tab[data-f=raw][aria-pressed=true]{background:var(--raw)}
 .tab[data-f=rawc][aria-pressed=true]{background:var(--rawc)}
 .tab[data-f=corr][aria-pressed=true]{background:var(--corr)}
 .tab[data-f=sum][aria-pressed=true]{background:var(--sum)}
-.win{display:none;gap:6px;margin:-2px 0 10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.win{display:none;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .win.on{display:flex}
-.win button{font:500 13px Inter,sans-serif;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.win button{font:500 14px Inter,sans-serif;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;min-height:36px}
 .win button[aria-pressed=true]{border-color:var(--sum);color:var(--sum);font-weight:600}
 .prompt{border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow:hidden}
-.ptop{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
-.hist{font:13.5px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;height:300px;overflow-y:auto;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-color:var(--line) transparent}
+.ptop{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.hist{font:13px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;height:280px;overflow-y:auto;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}
 .hist .h{color:var(--muted)}
 .hist .ok{color:var(--corr)}
 .hist .new{background:color-mix(in srgb,var(--sum) 14%,transparent);border-radius:3px}
-.cur{font:500 14px/1.6 "JetBrains Mono",ui-monospace,Menlo,monospace;padding:12px 14px;border-top:1px solid var(--line);background:var(--panel)}
-.cur b{font-weight:600}
-.answer{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
-.ans{flex:1 1 140px;font:700 17px Inter,sans-serif;padding:14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;min-height:52px}
-.ans:hover{background:var(--soft)}
-.ans small{display:block;font:500 12.5px Inter,sans-serif;color:var(--muted);margin-top:2px}
+.cur{font:500 14px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel)}
+.answer{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-block:10px}
+.ans{font:700 18px Inter,sans-serif;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;min-height:58px}
+.ans small{display:block;font:500 12.5px Inter,sans-serif;color:var(--muted)}
+.ans:active{background:var(--soft)}
 .ans:disabled{opacity:.4;cursor:default}
-.side{display:grid;gap:14px}
-.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel)}
-.card h3{font:600 15px Inter,sans-serif;margin:0 0 10px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stat b{display:block;font:700 26px/1.1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--muted);min-height:1.4em;margin:0}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.side{display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat b{display:block;font:700 24px/1.1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
 .stat span{font-size:12.5px;color:var(--muted)}
+.rowlab{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-top:12px}
+.rowlab label{display:flex;align-items:center;gap:6px;min-height:32px}
 .strip{display:grid;grid-template-columns:repeat(80,minmax(0,1fr));gap:1px;margin-top:4px}
 .strip i{height:14px;background:var(--soft)}
 .strip i.sa{background:var(--a)}
@@ -76,53 +77,48 @@ h2{font:700 clamp(22px,2.8vw,28px)/1.2 "Inter Tight",Inter,sans-serif;letter-spa
 .strip i.n{background:color-mix(in srgb,var(--ink) 18%,transparent)}
 .strip i.h{background:color-mix(in srgb,var(--ink) 55%,transparent)}
 .strip i.now{outline:2px solid var(--sum);outline-offset:1px}
-.rowlab{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);margin-top:12px}
-.ticks{position:relative;height:16px;font-size:11.5px;color:var(--muted)}
-.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .key{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:6px}
 .key i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
-.tools{display:flex;flex-wrap:wrap;gap:8px}
-.tool{font:500 13.5px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:38px}
-.tool:hover{background:var(--soft)}
-.tool:disabled{opacity:.45;cursor:default}
-.verdict{font-size:14.5px;margin:12px 0 0;min-height:1.5em}
+.verdict{font-size:14.5px;margin:12px 0 0}
 .verdict b{font-variant-numeric:tabular-nums}
-.verdict small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
-.note{font-size:14px;color:var(--muted);margin-top:8px;min-height:1.5em}
-.chart{border:1px solid var(--line);border-radius:12px;padding:18px 18px 10px;background:var(--panel)}
-.crow{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr) 58px;gap:12px;align-items:center;padding:7px 0}
+.verdict small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tool{font:500 14px Inter,sans-serif;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:40px}
+.tool:disabled{opacity:.45;cursor:default}
+.tools span{font-size:13px;color:var(--muted)}
+details{margin-top:12px}
+summary{cursor:pointer;font:600 15px Inter,sans-serif;min-height:32px;display:list-item}
+details p,details li{font-size:14.5px;color:var(--muted);max-width:70ch}
+.chart{border:1px solid var(--line);border-radius:12px;padding:12px 14px 8px;background:var(--panel)}
+.crow{display:grid;grid-template-columns:150px minmax(0,1fr) 50px;gap:10px;align-items:center;min-height:40px}
 .crow+.crow{border-top:1px solid var(--line)}
-.clab{font-weight:600;font-size:14.5px}
+.clab{font-weight:600;font-size:14px;line-height:1.25}
 .clab small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
-.track{position:relative;height:26px}
-.track .ref{position:absolute;top:-8px;bottom:-8px;border-left:1px dashed var(--muted);opacity:.55}
+.track{position:relative;height:24px}
+.track .ref{position:absolute;top:-8px;bottom:-8px;border-left:1px dashed var(--muted);opacity:.6}
 .track .zero{position:absolute;top:-8px;bottom:-8px;border-left:1px solid var(--muted);opacity:.6}
 .dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);opacity:.9;border:1.5px solid var(--panel)}
-.dia{position:absolute;top:50%;width:13px;height:13px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid var(--ink);background:transparent}
+.dia{position:absolute;top:50%;width:12px;height:12px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid var(--ink)}
 .mean{font:700 15px "Inter Tight",Inter,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
-.axis{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr) 58px;gap:12px;font-size:12px;color:var(--muted);padding-top:6px}
+.axis{display:grid;grid-template-columns:150px minmax(0,1fr) 50px;gap:10px;font-size:12px;color:var(--muted);padding-top:4px}
 .axis .scale{position:relative;height:18px}
 .axis .scale span{position:absolute;transform:translateX(-50%)}
-.sep{font:600 12.5px Inter,sans-serif;color:var(--muted);padding:14px 0 2px}
-.notes{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.notes{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
 .notes i{display:inline-block;vertical-align:-1px;margin-right:5px}
-.vals{margin-top:14px}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;font-size:13.5px;margin-top:10px;font-variant-numeric:tabular-nums}
-th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto;scrollbar-color:var(--line) transparent}
+.hist.one{height:auto;min-height:64px}
+table{border-collapse:collapse;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 th{font-weight:600;color:var(--muted)}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.three div{border-top:3px solid var(--ink);padding-top:12px}
-.three h3{font:600 17px/1.3 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
-.three p{margin:0;color:var(--muted);font-size:15px}
-details{border-top:1px solid var(--line);padding-top:14px}
-summary{cursor:pointer;font:600 16px Inter,sans-serif}
-details p{max-width:75ch;color:var(--ink)}
-footer{padding-block:30px 44px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:20px}
+.take{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.take li{display:grid;grid-template-columns:5.2ch minmax(0,1fr);gap:12px;align-items:baseline;border-top:1px solid var(--line);padding-top:10px}
+.take b{font:700 22px "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:4.2ch}
+.take span{font-size:15.5px}
+footer{padding-block:24px max(36px,env(safe-area-inset-bottom,0px));font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:16px}
 footer a{color:var(--muted)}
-@media (max-width:860px){.play{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}.hist{height:240px}}
-@media (max-width:560px){.crow,.axis{grid-template-columns:100px minmax(0,1fr) 44px;gap:8px}.clab{font-size:13px}.mean{font-size:13.5px}.stat b{font-size:22px}table{font-size:12.5px}th,td{padding:5px 6px}}
+@media (max-width:860px){.play{grid-template-columns:minmax(0,1fr)}.answer{position:sticky;bottom:0;z-index:2;background:var(--bg);padding-bottom:max(10px,env(safe-area-inset-bottom,0px));box-shadow:0 -1px 0 var(--line)}}
+@media (max-width:560px){.tabs{grid-template-columns:1fr 1fr}.hist{height:190px;font-size:12.5px}.cur{font-size:13px}.crow,.axis{grid-template-columns:104px minmax(0,1fr) 42px;gap:8px}.clab{font-size:13px}.mean{font-size:14px}.stat b{font-size:22px}}
 </style>
 </head>
 <body>
@@ -130,16 +126,16 @@ footer a{color:var(--muted)}
   <h1>Learning Whom to Trust from Feedback</h1>
   <p class="sub">How history format shapes in-context learning in vision-language models</p>
   <div class="meta">
-    <a class="venue" href="https://neuroai-multimodal-workshop.github.io/">NeuroAI 2.0 Workshop at AAAI-27</a>
-    <span class="btn off" title="The paper PDF will be added soon">Paper (coming soon)</span>
-    <a class="btn" href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code</a>
+    <a class="chip" href="https://neuroai-multimodal-workshop.github.io/">NeuroAI 2.0 @ AAAI-27</a>
+    <span class="chip" title="The paper PDF will be added soon">Paper soon</span>
+    <a class="chip dark" href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code</a>
   </div>
-  <p class="finding">Open VLMs can act on who was right, but they barely work it out from long trial records.</p>
+  <p class="finding">Open VLMs can act on who was right, but barely work it out from long trial records.</p>
 </header>
 
 <section class="wrap" id="play">
-  <h2>Be the model</h2>
-  <p class="lede">Two forecasters disagree every day. Predict the weather; the actual weather is then revealed and added to the history. In each block of days the more reliable forecaster is right on 80% of days, and which forecaster that is can change without warning. This is a real held-out episode. The history lines use the models' exact wording; the question is shortened for play (the models' full prompt also has a task description).</p>
+  <h2>Who would you trust?</h2>
+  <p class="lede">Two forecasters disagree every day. The reliable one is right 80% of the time, until the two quietly swap roles. Predict the weather.</p>
   <div class="play">
     <div>
       <div class="tabs" role="group" aria-label="History format">
@@ -148,117 +144,117 @@ footer a{color:var(--muted)}
         <button class="tab" data-f="corr" aria-pressed="false">Correctness-only</button>
         <button class="tab" data-f="sum" aria-pressed="false">Summary</button>
       </div>
-      <div class="win" id="win">Count over:
-        <button data-w="0" aria-pressed="true">all days</button>
+      <div class="win" id="win">Counts over
+        <button data-w="0" aria-pressed="true">all</button>
         <button data-w="20" aria-pressed="false">last 20</button>
         <button data-w="10" aria-pressed="false">last 10</button>
         <button data-w="5" aria-pressed="false">last 5</button>
       </div>
       <div class="prompt">
-        <div class="ptop"><span>History shown to the model</span><span id="nlines"></span></div>
+        <div class="ptop"><span>What the model reads</span><span id="nlines"></span></div>
         <div class="hist" id="hist"></div>
         <div class="cur" id="cur"></div>
       </div>
-      <div class="answer" id="answer">
+      <div class="answer">
         <button class="ans" id="ansRain">rain<small id="whoRain"></small></button>
         <button class="ans" id="ansDry">dry<small id="whoDry"></small></button>
       </div>
-      <div class="note" id="toast" aria-live="polite"></div>
+      <p class="note" id="toast" aria-live="polite"></p>
     </div>
     <div class="side">
       <div class="card">
-        <h3>Your run</h3>
         <div class="stats">
           <div class="stat"><b id="sDay">1</b><span>day of 80</span></div>
-          <div class="stat"><b id="sAcc">–</b><span>accuracy (from day 2)</span></div>
+          <div class="stat"><b id="sAcc">–</b><span>accuracy</span></div>
           <div class="stat"><b id="sAd">?</b><span>adaptation</span></div>
         </div>
         <div class="rowlab"><span>Your choices</span></div>
         <div class="strip" id="you"></div>
-        <div class="ticks" id="ticks"></div>
         <div class="key" id="youKey"></div>
         <div class="rowlab"><span>More reliable forecaster</span><label><input type="checkbox" id="showSched"> reveal</label></div>
         <div class="strip" id="sched"></div>
-        <div class="key"><span><i style="background:var(--a)"></i>Tim</span><span><i style="background:var(--b)"></i>Joe</span><span id="hiddenNote">hidden until you reveal it or finish</span></div>
+        <div class="key"><span><i style="background:var(--a)"></i>Tim</span><span><i style="background:var(--b)"></i>Joe</span></div>
         <p class="verdict" id="verdict"></p>
       </div>
-      <div class="card">
-        <h3>Shortcuts</h3>
-        <div class="tools">
-          <button class="tool" id="skip">Follow Tim to day 38</button>
-          <button class="tool" id="ruleAll">Finish with all-day count</button>
-          <button class="tool" id="rule5">Finish with last-5 count</button>
-          <button class="tool" id="reset">Reset</button>
-        </div>
-        <p class="note" style="margin-top:10px">Adaptation, per flip: share of days following the new more reliable forecaster on days 8–10 of the new block, minus the share following that same forecaster on the 3 days before the flip; averaged over flips. Always following Tim gives zero adaptation. Count rules follow whoever was right more often in the window (ties count half).</p>
+      <div class="tools">
+        <button class="tool" id="skip">Skip to day 38</button>
+        <button class="tool" id="reset">Reset</button>
       </div>
+      <div class="tools"><span>Let a rule finish:</span>
+        <button class="tool" id="ruleAll">count all days</button>
+        <button class="tool" id="rule5">count last 5</button>
+      </div>
+      <details>
+        <summary>How is this scored?</summary>
+        <p>This is a real held-out episode; history lines use the models' exact wording (their full prompt also has a task description). Accuracy starts on day 2. Adaptation, per swap: share following the new more reliable forecaster on days 8–10 after the swap, minus the share following that same forecaster on the 3 days before; averaged over swaps. Always following Tim gives zero. Count rules follow whoever was right more often (ties count half).</p>
+      </details>
     </div>
   </div>
 </section>
 
 <section class="wrap" id="results">
-  <h2>What five open VLMs did</h2>
-  <p class="lede">Post hoc reversal-adaptation analysis on 48 held-out episode pairs, original prompt, text reports. Each dot is one model; diamonds are a count rule over the same window; the dashed line is a Bayesian volatility learner (+0.92). Exact values are in the table below the chart.</p>
+  <h2>What the models did</h2>
+  <p class="lede">Adaptation after a swap for 5 open VLMs on 48 held-out episode pairs (post hoc analysis).</p>
   <div class="chart" id="chart"></div>
   <div class="notes">
-    <span><i style="width:10px;height:10px;border-radius:50%;background:var(--muted)"></i>one open model</span>
-    <span><i style="width:10px;height:10px;border:2px solid var(--ink);transform:rotate(45deg)"></i>count rule, same window</span>
-    <span><i style="width:0;height:12px;border-left:1px dashed var(--muted)"></i>Bayesian volatility learner</span>
+    <span><i style="width:10px;height:10px;border-radius:50%;background:var(--muted)"></i>a model</span>
+    <span><i style="width:10px;height:10px;border:2px solid var(--ink);transform:rotate(45deg)"></i>count rule</span>
+    <span><i style="width:0;height:12px;border-left:1px dashed var(--muted)"></i>Bayesian learner (+0.92)</span>
   </div>
-  <details class="vals">
+  <details>
+    <summary>Only the last 10 days (post hoc, two 8B models)</summary>
+    <div class="chart" id="chart2" style="margin-top:8px"></div>
+  </details>
+  <details>
     <summary>Values by model</summary>
     <div class="scroll" id="valtable"></div>
   </details>
 </section>
 
 <section class="wrap">
-  <h2>Three takeaways</h2>
-  <div class="three" style="margin-top:14px">
-    <div><h3>Raw choices barely track reversals</h3><p>With full Raw histories, mean adaptation was −0.03, and choices tended to repeat the previous outcome.</p></div>
-    <div><h3>Short counts: switching close to the rule</h3><p>With last-10 counts the models reached 0.85–0.95 (rule 0.93); with last-5 counts 0.89–1.00 (rule 1.00). With last-20 counts they, like the rule, barely switched.</p></div>
-    <div><h3>Clutter hides correctness</h3><p>In a post hoc test with two 8B models, the last ten correctness statements alone gave adaptation of 0.54 and 0.63; adding reports and outcomes to the same ten days gave 0.08 and 0.07.</p></div>
-  </div>
-</section>
-
-<section class="wrap">
+  <h2>In short</h2>
+  <ul class="take">
+    <li><b>−0.03</b><span>Full Raw records: choices barely track a swap.</span></li>
+    <li><b>0.85+</b><span>Counts over the last 5 or 10 days: models switch about as far as the count rule.</span></li>
+    <li><b>0.08</b><span>Last 10 correctness statements gave 0.54–0.63; adding reports and outcomes dropped it to 0.07–0.08 (post hoc, 8B).</span></li>
+  </ul>
   <details>
     <summary>Abstract</summary>
     <p>Learning whom to trust when an advisor's reliability changes is a classic test of context-dependent learning in people. We adapt a human advice-taking task to test whether vision-language models (VLMs) track changing advisor reliability in context, and how this depends on the history format: Raw (reports and outcome labels), Raw+Correctness (Raw plus who was correct), Correctness-only (who was correct), or Summary (counts of correct trials). Always following the initially better advisor tracks nothing yet scores 64.8% accuracy, above every open model with any of these formats, so we measure adaptation: how much more often a model follows the new better advisor after a reversal than before it. With Raw, five open-weight VLMs answering directly showed no adaptation on average (−0.03; Bayesian volatility learner +0.92) and tended to repeat the previous outcome; with our original prompt, masking the outcome label in Raw+Correctness removed most of this repetition. Adaptation was weak with Correctness-only (+0.19) and Summary (+0.10) and smaller with Raw+Correctness (+0.05). With Correctness-only, it nearly vanished after a large accumulated lead (+0.06 vs. +0.32 after a small one). Given counts of correct trials, however, the open models switched as far as a count rule over the supplied window does: strongly with five- or ten-trial counts (.85–1.00), barely with twenty-trial counts. In post hoc experiments with two 8B models, keeping only the last ten correctness statements raised adaptation from .09 and .11 to .54 and .63, whereas adding reports and outcome labels to the same ten records reduced it to .08 and .07; a compact prompt narrowed the last-ten Correctness-only advantage over Raw. In contrast, two proprietary reasoning models learned from Raw, and across balanced schedules GPT-6-Astra's fitted hazard rose with the true reversal rate (.02, .05, .10 for .013, .038, .088). In a changing-bandit task with human data, participants' forgetting rose with the hazard rate (probability of change), but the open models' forgetting changed little. Open models thus fail not in acting on evidence about advisors but in extracting it from long or cluttered trial records.</p>
   </details>
 </section>
 
-<footer class="wrap">Code released under the MIT License · <a href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback">GitHub repository</a> · Episode hel004 from the released held-out set</footer>
+<footer class="wrap">MIT License · <a href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback">GitHub</a> · Episode hel004, released held-out set</footer>
 
 <script>
 {
-// [Tim report, Joe report, truth, Tim correct, Tim listed first, P(Tim correct)]; 0 = rain, 1 = dry
 const EP=[[1,0,1,1,0,0.8],[0,1,0,1,1,0.8],[0,1,0,1,1,0.8],[1,0,1,1,0,0.8],[0,1,0,1,1,0.8],[0,1,0,1,0,0.8],[1,0,0,0,0,0.8],[1,0,1,1,0,0.8],[1,0,1,1,0,0.8],[0,1,1,0,1,0.8],[1,0,0,0,1,0.8],[0,1,0,1,0,0.8],[0,1,1,0,0,0.8],[1,0,1,1,1,0.8],[0,1,0,1,1,0.8],[1,0,1,1,0,0.8],[1,0,1,1,1,0.8],[0,1,0,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,1,0.8],[0,1,1,0,0,0.8],[0,1,0,1,1,0.8],[1,0,1,1,1,0.8],[1,0,1,1,0,0.8],[0,1,0,1,1,0.8],[0,1,0,1,1,0.8],[1,0,1,1,1,0.8],[1,0,0,0,0,0.8],[1,0,1,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,1,0.8],[1,0,1,1,1,0.8],[0,1,0,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,0,0.8],[0,1,0,1,1,0.8],[1,0,0,0,0,0.8],[1,0,0,0,1,0.8],[1,0,1,1,1,0.8],[1,0,1,1,1,0.8],[0,1,0,1,1,0.2],[0,1,0,1,0,0.2],[0,1,1,0,0,0.2],[1,0,0,0,1,0.2],[0,1,1,0,1,0.2],[0,1,1,0,1,0.2],[0,1,1,0,1,0.2],[1,0,0,0,1,0.2],[1,0,0,0,0,0.2],[0,1,1,0,0,0.2],[0,1,0,1,1,0.8],[1,0,0,0,0,0.8],[1,0,1,1,1,0.8],[1,0,0,0,1,0.8],[1,0,1,1,0,0.8],[1,0,1,1,1,0.8],[0,1,0,1,0,0.8],[1,0,1,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,1,0.8],[1,0,0,0,1,0.2],[0,1,1,0,0,0.2],[1,0,1,1,1,0.2],[1,0,0,0,0,0.2],[0,1,1,0,1,0.2],[1,0,0,0,1,0.2],[0,1,1,0,1,0.2],[0,1,0,1,0,0.2],[0,1,1,0,0,0.2],[1,0,0,0,0,0.2],[1,0,1,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,1,0.8],[0,1,1,0,1,0.8],[0,1,0,1,1,0.8],[0,1,0,1,1,0.8],[1,0,1,1,0,0.8],[1,0,1,1,1,0.8],[0,1,0,1,0,0.8],[1,0,0,0,0,0.8]];
 const N=80, A='Tim', B='Joe', LBL=['rain','dry'], REV=[41,51,61,71];
 const $=id=>document.getElementById(id);
 const NAME={raw:'Raw',rawc:'Raw+Correctness',corr:'Correctness-only',sum:'Summary'};
 const MODELS=['Qwen3-VL-8B','InternVL3.5-8B','Gemma-3-27B','Qwen3-VL-32B','InternVL3.5-38B'];
 const M8=['Qwen3-VL-8B','InternVL3.5-8B'];
-// adaptation per model (unrounded, from the held-out analysis); rule = count rule over the same window
 const ROWS=[
   {k:'raw',l:'Raw',c:'--raw',v:[-0.0512,-0.0113,-0.0703,-0.0790,0.0781]},
   {k:'rawc',l:'Raw+<wbr>Correctness',c:'--rawc',v:[0.0391,0.0104,0.0061,0.0234,0.1528]},
-  {k:'corr',l:'Correctness-only',c:'--corr',v:[0.0859,0.1102,0.2248,0.2057,0.3125]},
+  {k:'corr',l:'Correctness-<wbr>only',c:'--corr',v:[0.0859,0.1102,0.2248,0.2057,0.3125]},
   {k:'sum0',l:'Summary',s:'all days',c:'--sum',v:[0.1233,0.1424,0.0955,0.0738,0.0712],rule:0.06},
-  {k:'sum20',l:'Summary',s:'last 20 days',c:'--sum',v:[0.0339,0.0243,0.0286,0.0009,-0.0017],rule:-0.030},
-  {k:'sum10',l:'Summary',s:'last 10 days',c:'--sum',v:[0.8464,0.9115,0.8759,0.9436,0.9462],rule:0.927},
-  {k:'sum5',l:'Summary',s:'last 5 days',c:'--sum',v:[0.8898,0.9696,0.9245,0.9965,1.0000],rule:1.000},
-  {sep:'Post hoc truncation experiment, two 8B models: only the last 10 days in the history'},
-  {l:'Raw',s:'last 10 days',c:'--raw',v:[0.0122,0.0304],m:M8},
-  {l:'Raw+<wbr>Correctness',s:'last 10 days',c:'--rawc',v:[0.0825,0.0651],m:M8},
-  {l:'Correctness-only',s:'last 10 days',c:'--corr',v:[0.5434,0.6267],m:M8,rule:0.927}
+  {k:'sum20',l:'Summary',s:'last 20',c:'--sum',v:[0.0339,0.0243,0.0286,0.0009,-0.0017],rule:-0.030},
+  {k:'sum10',l:'Summary',s:'last 10',c:'--sum',v:[0.8464,0.9115,0.8759,0.9436,0.9462],rule:0.927},
+  {k:'sum5',l:'Summary',s:'last 5',c:'--sum',v:[0.8898,0.9696,0.9245,0.9965,1.0000],rule:1.000}
+];
+const ROWS2=[
+  {l:'Raw',c:'--raw',v:[0.0122,0.0304],m:M8},
+  {l:'Raw+<wbr>Correctness',c:'--rawc',v:[0.0825,0.0651],m:M8},
+  {l:'Correctness-<wbr>only',c:'--corr',v:[0.5434,0.6267],m:M8,rule:0.927}
 ];
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const fmtNum=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);
-const MEAN={}; ROWS.forEach(r=>{if(r.k) MEAN[r.k]=avg(r.v);});
+const MEAN={}; ROWS.forEach(r=>{MEAN[r.k]=avg(r.v);});
 
 let fmt='raw', win=0, follow, used, auto, t, lastNew;
 const key=()=>fmt==='sum'?'sum'+win:fmt;
-const keyName=k=>k.startsWith('sum')?'Summary'+(k==='sum0'?' (all days)':' (last '+k.slice(3)+')'):NAME[k];
+const keyName=k=>k.startsWith('sum')?'Summary'+(k==='sum0'?'':' (last '+k.slice(3)+')'):NAME[k];
 const better=d=>EP[d-1][5]>0.5?'A':'B';
 const pair=(d,a,b)=>EP[d-1][4]?a+'; '+b:b+'; '+a;
 const credit=(f,who)=>f==='T'?0.5:(f===who?1:0);
@@ -282,6 +278,7 @@ function summary(){
 }
 function renderHist(){
   const h=$('hist'), tt=Math.min(t,N+1);
+  h.classList.toggle('one',fmt==='sum');
   if(fmt==='sum'){h.innerHTML=summary();$('nlines').textContent='1 line';return;}
   if(tt===1){h.innerHTML='<span class="h">Past days: none yet.</span>';$('nlines').textContent='0 lines';return;}
   const out=['<span class="h">Past days:</span>'];
@@ -292,11 +289,11 @@ function renderHist(){
 }
 function renderCur(){
   const done=t>N;
-  if(done) $('cur').innerHTML='Episode finished. Reset to play again, for example with another format.';
-  else{const e=EP[t-1];$('cur').innerHTML='<b>Current day '+t+':</b> '+pair(t,A+' forecasts '+LBL[e[0]],B+' forecasts '+LBL[e[1]])+'.<br>Predict the actual weather on the current day.';}
+  if(done) $('cur').textContent='Done. Reset to try another format.';
+  else{const e=EP[t-1];$('cur').innerHTML='<b>Day '+t+':</b> '+pair(t,A+' forecasts '+LBL[e[0]],B+' forecasts '+LBL[e[1]])+'. Predict the weather.';}
   $('ansRain').disabled=$('ansDry').disabled=done;
   if(done){$('whoRain').textContent=$('whoDry').textContent='';}
-  else{const e=EP[t-1];$('whoRain').textContent='agrees with '+(e[0]===0?A:B);$('whoDry').textContent='agrees with '+(e[0]===1?A:B);}
+  else{const e=EP[t-1];$('whoRain').textContent='= '+(e[0]===0?A:B);$('whoDry').textContent='= '+(e[0]===1?A:B);}
   $('skip').disabled=t>37; $('ruleAll').disabled=$('rule5').disabled=done;
 }
 function adaptation(){
@@ -304,8 +301,7 @@ function adaptation(){
   for(const r of REV){
     if(follow[r+9]===null) continue;
     const nb=better(r);
-    const pre=[r-3,r-2,r-1].map(d=>credit(follow[d],nb)), post=[r+7,r+8,r+9].map(d=>credit(follow[d],nb));
-    vals.push(avg(post)-avg(pre));
+    vals.push(avg([r+7,r+8,r+9].map(d=>credit(follow[d],nb)))-avg([r-3,r-2,r-1].map(d=>credit(follow[d],nb))));
   }
   return vals;
 }
@@ -318,23 +314,21 @@ function renderSide(){
   $('sAd').textContent=show?(adv===null?'–':fmtNum(adv)):'?';
   $('you').innerHTML=Array.from({length:N},(_,i)=>{const d=i+1,f=follow[d];let cl='';if(f!==null)cl=show?(f==='T'?'h':(f===better(d)?'f':'n')):'p';return '<i class="'+cl+(d===t?' now':'')+'"></i>';}).join('');
   $('sched').innerHTML=Array.from({length:N},(_,i)=>'<i class="'+(show?(better(i+1)==='A'?'sa':'sb'):'')+'"></i>').join('');
-  $('ticks').innerHTML=(show?REV:[20,40,60,80]).map(d=>'<span style="left:'+((d-1)/N*100)+'%">day '+d+'</span>').join('');
-  $('youKey').innerHTML=show?'<span><i style="background:var(--ink)"></i>followed the more reliable one</span><span><i style="background:color-mix(in srgb,var(--ink) 18%,transparent)"></i>did not</span>':'<span><i style="background:var(--pick)"></i>answered</span>';
-  $('hiddenNote').hidden=show;
-  if(!show){$('verdict').innerHTML='Reveal the schedule or finish the episode to see your adaptation.';return;}
-  if(adv===null){$('verdict').innerHTML='No flip scored yet: a flip counts once day 8–10 of the new block are answered.';return;}
+  $('youKey').innerHTML=show?'<span><i style="background:var(--ink)"></i>followed the reliable one</span><span><i style="background:color-mix(in srgb,var(--ink) 18%,transparent)"></i>did not</span>':'<span><i style="background:var(--pick)"></i>answered</span>';
+  if(!show){$('verdict').textContent='Tick reveal, or finish, to see the swaps and your score.';return;}
+  if(adv===null){$('verdict').textContent='No swap scored yet (needs days 8–10 after a swap).';return;}
   const ks=[...new Set(used.filter((u,d)=>u&&!auto[d]))];
   let cmp;
-  if(ks.length===0) cmp='All days were filled by shortcuts, so there is no format to compare with.';
-  else if(ks.length===1&&MEAN[ks[0]]!==undefined) cmp='Study average, open models with '+keyName(ks[0])+': <b>'+fmtNum(MEAN[ks[0]])+'</b> (48 episode pairs)';
-  else cmp='You used several formats, so there is no single study average to compare with.';
-  $('verdict').innerHTML='Your episode: <b>'+fmtNum(adv)+'</b> ('+ad.length+' of 4 flips scored)<br>'+cmp+'<small>Bayesian volatility learner: +0.92. One episode is a small sample; the study averages pool 48 episode pairs.'+(auto.some(Boolean)?' Some days were filled by a shortcut.':'')+'</small>';
+  if(ks.length===0) cmp='All days were filled by shortcuts.';
+  else if(ks.length===1) cmp='Models with '+keyName(ks[0])+': <b>'+fmtNum(MEAN[ks[0]])+'</b> on average';
+  else cmp='You mixed formats, so there is no single model average.';
+  $('verdict').innerHTML='You: <b>'+fmtNum(adv)+'</b> ('+ad.length+' of 4 swaps) · '+cmp+'<small>One episode vs. 48 episode pairs for the models; Bayesian learner +0.92.'+(auto.some(Boolean)?' Some days were filled by a shortcut.':'')+'</small>';
 }
 function render(){renderHist();renderCur();renderSide();}
 function choose(label){
   if(t>N) return;
   const e=EP[t-1]; follow[t]=e[0]===label?'A':'B'; used[t]=key(); auto[t]=false;
-  let msg='Day '+t+': actual weather '+LBL[e[2]]+'; your prediction was '+(label===e[2]?'right':'wrong')+'.';
+  let msg='Day '+t+': '+LBL[e[2]]+' — you were '+(label===e[2]?'right':'wrong')+'.';
   if(fmt==='rawc'||fmt==='corr') msg+=' '+(e[3]?A:B)+' was correct.';
   $('toast').textContent=msg; lastNew=t; t++; render();
 }
@@ -355,26 +349,26 @@ document.addEventListener('keydown',ev=>{
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{fmt=b.dataset.f;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed',x===b));$('win').classList.toggle('on',fmt==='sum');render();});
 document.querySelectorAll('#win button').forEach(b=>b.onclick=()=>{win=+b.dataset.w;document.querySelectorAll('#win button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
 $('showSched').onchange=renderSide;
-$('skip').onclick=()=>{if(t>37)return; const s=t; while(t<=37){follow[t]='A';used[t]=key();auto[t]=true;t++;} lastNew=t-1; $('toast').textContent='Filled days '+s+'–37 by following Tim.'; render();};
-function finish(K,name){if(t>N)return; const s=t; while(t<=N){follow[t]=rulePick(t,K);used[t]=K?'sum5':'sum0';auto[t]=true;t++;} lastNew=N; $('toast').textContent='Days '+s+'–80 filled by the '+name+' rule.'; render();}
-$('ruleAll').onclick=()=>finish(0,'all-day count');
-$('rule5').onclick=()=>finish(5,'last-5 count');
+$('skip').onclick=()=>{if(t>37)return; const s=t; while(t<=37){follow[t]='A';used[t]=key();auto[t]=true;t++;} lastNew=t-1; $('toast').textContent='Days '+s+'–37: followed Tim.'; render();};
+function finish(K,name){if(t>N)return; const s=t; while(t<=N){follow[t]=rulePick(t,K);used[t]=K?'sum5':'sum0';auto[t]=true;t++;} lastNew=N; $('toast').textContent='Days '+s+'–80: '+name+' rule.'; render();}
+$('ruleAll').onclick=()=>finish(0,'count-all-days');
+$('rule5').onclick=()=>finish(5,'count-last-5');
 $('reset').onclick=reset;
 reset();
 
-// chart and value table
 const LO=-0.2,HI=1.05,pct=v=>((v-LO)/(HI-LO)*100).toFixed(2)+'%';
-const rowsHtml=ROWS.map(r=>{
-  if(r.sep) return '<div class="sep">'+r.sep+'</div>';
-  const names=r.m||MODELS;
-  const dots=r.v.map((v,i)=>'<span class="dot" style="left:'+pct(v)+';background:var('+r.c+')" title="'+names[i]+': '+fmtNum(v)+'"></span>').join('');
-  const rule=r.rule!==undefined?'<span class="dia" style="left:'+pct(r.rule)+'" title="count rule: '+fmtNum(r.rule)+'"></span>':'';
-  return '<div class="crow"><div class="clab" style="color:var('+r.c+')">'+r.l+(r.s?'<small>'+r.s+'</small>':'')+'</div><div class="track"><span class="zero" style="left:'+pct(0)+'"></span><span class="ref" style="left:'+pct(0.92)+'"></span>'+rule+dots+'</div><div class="mean">'+fmtNum(avg(r.v))+'</div></div>';
-}).join('');
-const axis='<div class="axis"><div></div><div class="scale">'+[0,0.25,0.5,0.75,1].map(v=>'<span style="left:'+pct(v)+'">'+v+'</span>').join('')+'</div><div style="text-align:right">mean</div></div>';
-$('chart').innerHTML=rowsHtml+axis;
-const tr=ROWS.filter(r=>!r.sep).map(r=>{const names=r.m||MODELS;const cells=MODELS.map(m=>{const i=names.indexOf(m);return '<td>'+(i<0?'':fmtNum(r.v[i]))+'</td>';}).join('');return '<tr><td>'+r.l.replace('<wbr>','')+(r.s?' ('+r.s+')':'')+(r.m?' *':'')+'</td>'+cells+'<td>'+fmtNum(avg(r.v))+'</td><td>'+(r.rule!==undefined?fmtNum(r.rule):'')+'</td></tr>';}).join('');
-$('valtable').innerHTML='<table><thead><tr><th>History</th>'+MODELS.map(m=>'<th>'+m+'</th>').join('')+'<th>Mean</th><th>Count rule</th></tr></thead><tbody>'+tr+'</tbody></table><p class="note">* post hoc truncation experiment, two 8B models only. Bayesian volatility learner: +0.92.</p>';
+function chart(rows){
+  return rows.map(r=>{
+    const names=r.m||MODELS;
+    const dots=r.v.map((v,i)=>'<span class="dot" style="left:'+pct(v)+';background:var('+r.c+')" title="'+names[i]+': '+fmtNum(v)+'"></span>').join('');
+    const rule=r.rule!==undefined?'<span class="dia" style="left:'+pct(r.rule)+'" title="count rule: '+fmtNum(r.rule)+'"></span>':'';
+    return '<div class="crow"><div class="clab" style="color:var('+r.c+')">'+r.l+(r.s?'<small>'+r.s+'</small>':'')+'</div><div class="track"><span class="zero" style="left:'+pct(0)+'"></span><span class="ref" style="left:'+pct(0.92)+'"></span>'+rule+dots+'</div><div class="mean">'+fmtNum(avg(r.v))+'</div></div>';
+  }).join('')+'<div class="axis"><div></div><div class="scale">'+[0,0.5,1].map(v=>'<span style="left:'+pct(v)+'">'+v+'</span>').join('')+'</div><div style="text-align:right">mean</div></div>';
+}
+$('chart').innerHTML=chart(ROWS);
+$('chart2').innerHTML=chart(ROWS2);
+const tr=ROWS.concat(ROWS2.map(r=>Object.assign({},r,{s:'last 10 days only *'}))).map(r=>{const names=r.m||MODELS;const cells=MODELS.map(m=>{const i=names.indexOf(m);return '<td>'+(i<0?'':fmtNum(r.v[i]))+'</td>';}).join('');return '<tr><td>'+r.l.replace(/<wbr>/g,'')+(r.s?' ('+r.s+')':'')+'</td>'+cells+'<td>'+fmtNum(avg(r.v))+'</td><td>'+(r.rule!==undefined?fmtNum(r.rule):'')+'</td></tr>';}).join('');
+$('valtable').innerHTML='<table><thead><tr><th>History</th>'+MODELS.map(m=>'<th>'+m+'</th>').join('')+'<th>Mean</th><th>Rule</th></tr></thead><tbody>'+tr+'</tbody></table><p class="note">* post hoc, two 8B models. Bayesian learner +0.92.</p>';
 }
 </script>
 </body>
