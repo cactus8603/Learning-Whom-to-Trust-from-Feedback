@@ -1,7 +1,7 @@
 # Learning Whom to Trust from Feedback
 
 Code for **"Learning Whom to Trust from Feedback: How History Format Shapes In-Context Learning in
-Vision-Language Models"** (NeuroAI 2.0 workshop at AAAI-27).
+Vision-Language Models"** ([NeuroAI 2.0 workshop at AAAI-27](https://neuroai-multimodal-workshop.github.io/)).
 
 Paper: coming soon
 
