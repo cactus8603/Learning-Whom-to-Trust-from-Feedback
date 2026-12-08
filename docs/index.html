@@ -2,158 +2,344 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Learning Whom to Trust from Feedback</title>
-<meta name="description" content="How history format shapes in-context learning of changing advisor reliability in vision-language models. NeuroAI 2.0 Workshop at AAAI-27.">
+<meta name="description" content="Play the advice task a vision-language model sees, in four history formats, and compare your switching with five open VLMs. NeuroAI 2.0 Workshop at AAAI-27.">
 <meta property="og:title" content="Learning Whom to Trust from Feedback">
 <meta property="og:description" content="How History Format Shapes In-Context Learning in Vision-Language Models (NeuroAI 2.0 Workshop at AAAI-27)">
-<meta property="og:image" content="teaser.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --ink: #1d2330;
-    --muted: #5b6475;
-    --line: #e3e6ec;
-    --bg: #ffffff;
-    --soft: #f5f7fa;
-    --accent: #1f5fa8;
-    --raw: #a33d2e;
-    --rawc: #8a5a12;
-    --corr: #11705a;
-    --sum: #1f5fa8;
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  }
-  main { max-width: 880px; margin: 0 auto; padding: 56px 24px 72px; }
-  header { text-align: center; }
-  h1 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-weight: 700;
-    font-size: clamp(28px, 4.4vw, 40px);
-    line-height: 1.2;
-    margin: 0 0 6px;
-    letter-spacing: -0.01em;
-  }
-  .subtitle {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: clamp(18px, 2.6vw, 23px);
-    color: var(--muted);
-    margin: 0 0 22px;
-    line-height: 1.35;
-  }
-  .authors { font-size: 19px; margin: 0; }
-  .authors span { white-space: nowrap; margin: 0 10px; }
-  .affil { color: var(--muted); font-size: 15px; margin: 6px 0 0; }
-  .affil span { white-space: nowrap; margin: 0 10px; }
-  .venue {
-    display: inline-block;
-    margin: 4px 0 0;
-    padding: 3px 12px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    font-size: 14px;
-    color: var(--muted);
-    background: var(--soft);
-  }
-  .links { margin: 26px 0 0; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 9px 20px;
-    border-radius: 999px;
-    background: var(--ink);
-    color: #fff;
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 15px;
-  }
-  .btn:hover { background: #343c4e; }
-  .btn.disabled { background: #c9ced8; color: #fff; cursor: default; }
-  .btn svg { width: 18px; height: 18px; fill: currentColor; }
-  figure { margin: 48px 0 0; }
-  figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fff; }
-  figcaption { font-size: 14.5px; color: var(--muted); margin-top: 12px; line-height: 1.55; }
-  h2 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 25px;
-    margin: 52px 0 14px;
-    text-align: center;
-  }
-  p { margin: 0 0 14px; }
-  .abstract { text-align: justify; hyphens: auto; }
-  .fmt { font-variant: small-caps; font-weight: 600; letter-spacing: 0.02em; }
-  .fmt.raw { color: var(--raw); }
-  .fmt.rawc { color: var(--rawc); }
-  .fmt.corr { color: var(--corr); }
-  .fmt.sum { color: var(--sum); }
-  pre {
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 16px 18px;
-    overflow-x: auto;
-    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    margin: 0;
-  }
-  .bib { position: relative; }
-  .copy {
-    position: absolute; top: 10px; right: 10px;
-    font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding: 6px 10px; border-radius: 6px;
-    border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer;
-  }
-  .copy:hover { color: var(--ink); }
-  footer { margin-top: 56px; text-align: center; font-size: 13px; color: var(--muted); }
-  footer a { color: var(--muted); }
-  @media (max-width: 560px) {
-    main { padding-top: 36px; }
-    .abstract { text-align: left; }
-  }
+/* VOICE work: a research explainer for colleagues
+   IDEA the reader sits where the model sits: the prompt transcript is the page's centre
+   PICTURE a live prompt window + an 80-day strip of the hidden schedule and your choices
+   COLOUR white ground, ink, one colour per history format (red, ochre, green, blue)
+   TYPE Inter Tight headings + Inter text + JetBrains Mono for the prompt
+   LAYOUT laptop: prompt left, controls and strip right; phone: title, prompt, buttons, strip */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11141a);--ink:light-dark(#151a24,#e8ebf1);--muted:light-dark(#5d6677,#9aa3b4);--line:light-dark(#e2e5eb,#2a303b);--soft:light-dark(#f4f6f9,#191d25);--panel:light-dark(#ffffff,#161a22);--raw:light-dark(#b23a2a,#f0806e);--rawc:light-dark(#946010,#e3ad55);--corr:light-dark(#0f7a5f,#4fcfa8);--sum:light-dark(#1f60b0,#77aef0);--a:light-dark(#3d4a63,#aab6cc);--b:light-dark(#c06a1a,#f0a65f);--good:light-dark(#151a24,#e8ebf1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:44px 8px}
+h1{font:700 clamp(30px,4.6vw,48px)/1.08 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;max-width:20ch}
+.sub{font-size:clamp(17px,2.1vw,20px);color:var(--muted);margin:10px 0 0;max-width:46ch}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}
+.venue{font-size:14px;color:var(--muted);padding:4px 12px;border:1px solid var(--line);border-radius:999px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:14px;border:0}
+.btn svg{width:16px;height:16px;fill:currentColor}
+.btn.off{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.finding{font:600 clamp(19px,2.4vw,24px)/1.35 "Inter Tight",Inter,sans-serif;margin:30px 0 0;max-width:44ch}
+section{padding-block:34px}
+h2{font:700 clamp(22px,2.8vw,28px)/1.2 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px}
+.lede{color:var(--muted);margin:0 0 20px;max-width:70ch}
+.play{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tab{font:600 14px Inter,sans-serif;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;min-height:36px}
+.tab[aria-pressed=true]{color:#fff;border-color:transparent}
+.tab[data-f=raw][aria-pressed=true]{background:var(--raw)}
+.tab[data-f=rawc][aria-pressed=true]{background:var(--rawc)}
+.tab[data-f=corr][aria-pressed=true]{background:var(--corr)}
+.tab[data-f=sum][aria-pressed=true]{background:var(--sum)}
+.win{display:none;gap:6px;margin:-2px 0 10px;align-items:center;font-size:14px;color:var(--muted)}
+.win.on{display:flex}
+.win button{font:500 13px Inter,sans-serif;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.win button[aria-pressed=true]{border-color:var(--sum);color:var(--sum);font-weight:600}
+.prompt{border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow:hidden}
+.ptop{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.hist{font:13.5px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;height:300px;overflow-y:auto;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hist .h{color:var(--muted)}
+.hist .ok{color:var(--corr)}
+.hist .new{background:color-mix(in srgb,var(--sum) 14%,transparent);border-radius:3px}
+.cur{font:500 14px/1.6 "JetBrains Mono",ui-monospace,Menlo,monospace;padding:12px 14px;border-top:1px solid var(--line);background:var(--panel)}
+.cur b{font-weight:600}
+.answer{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.ans{flex:1 1 140px;font:700 17px Inter,sans-serif;padding:14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;min-height:52px}
+.ans:hover{background:var(--soft)}
+.ans small{display:block;font:500 12.5px Inter,sans-serif;color:var(--muted);margin-top:2px}
+.ans:disabled{opacity:.4;cursor:default}
+.side{display:grid;gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel)}
+.card h3{font:600 15px Inter,sans-serif;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat b{display:block;font:700 26px/1.1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--muted)}
+.strip{display:grid;grid-template-columns:repeat(80,minmax(0,1fr));gap:1px;margin-top:4px}
+.strip i{height:14px;background:var(--soft)}
+.strip i.sa{background:var(--a)}
+.strip i.sb{background:var(--b)}
+.strip i.hide{background:var(--soft)}
+.strip.you i{height:14px}
+.strip.you i.f{background:var(--ink)}
+.strip.you i.n{background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.strip i.now{outline:2px solid var(--sum);outline-offset:1px}
+.rowlab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:10px}
+.ticks{position:relative;height:16px;font-size:11.5px;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:10px}
+.key i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tool{font:500 13.5px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:38px}
+.tool:hover{background:var(--soft)}
+.verdict{font-size:14.5px;margin:12px 0 0;min-height:1.5em}
+.verdict b{font-variant-numeric:tabular-nums}
+.toast{font-size:14px;color:var(--muted);margin-top:8px;min-height:1.5em}
+.chart{border:1px solid var(--line);border-radius:12px;padding:18px 18px 10px;background:var(--panel)}
+.crow{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr) 58px;gap:12px;align-items:center;padding:7px 0}
+.crow+.crow{border-top:1px solid var(--line)}
+.clab{font-weight:600;font-size:14.5px}
+.clab small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.track{position:relative;height:26px}
+.track .ref{position:absolute;top:-8px;bottom:-8px;border-left:1px dashed var(--muted);opacity:.55}
+.track .zero{position:absolute;top:-8px;bottom:-8px;border-left:1px solid var(--muted);opacity:.6}
+.dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);opacity:.9;border:1.5px solid var(--panel)}
+.dia{position:absolute;top:50%;width:13px;height:13px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid var(--ink);background:transparent}
+.mean{font:700 15px "Inter Tight",Inter,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.axis{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr) 58px;gap:12px;font-size:12px;color:var(--muted);padding-top:6px}
+.axis .scale{position:relative;height:18px}
+.axis .scale span{position:absolute;transform:translateX(-50%)}
+.sep{font:600 12.5px Inter,sans-serif;color:var(--muted);padding:14px 0 2px}
+.notes{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.notes i{display:inline-block;vertical-align:-1px;margin-right:5px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.three div{border-top:3px solid var(--ink);padding-top:12px}
+.three h3{font:600 17px/1.3 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+.three p{margin:0;color:var(--muted);font-size:15px}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font:600 16px Inter,sans-serif}
+details p{max-width:75ch;color:var(--ink)}
+footer{padding-block:30px 44px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:20px}
+footer a{color:var(--muted)}
+@media (max-width:860px){.play{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}.hist{height:240px}}
+@media (max-width:560px){.crow,.axis{grid-template-columns:96px minmax(0,1fr) 44px;gap:8px}.clab{font-size:13px}.mean{font-size:13.5px}.stat b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Learning Whom to Trust from Feedback</h1>
-    <p class="subtitle">How History Format Shapes In-Context Learning in Vision-Language Models</p>
-    <div class="venue">NeuroAI 2.0 Workshop at AAAI-27</div>
-    <div class="links">
-      <span class="btn disabled" aria-disabled="true" title="The paper PDF will be added soon">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 13h8v1.6H8V13zm0 3.4h8V18H8v-1.6z"/></svg>
-        Paper (coming soon)
-      </span>
-      <a class="btn" href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        Code
-      </a>
-    </div>
-  </header>
-
-  <figure>
-    <img src="teaser.png" alt="Task schematic, the three history formats, and switching after reversals for five open models" width="1540" height="948">
-    <figcaption>
-      Open models switch after reversals as far as the counts they are given allow, but barely from full trial records.
-      (a) Predictions use past history and current reports; the outcome is revealed afterward and enters the next trial's history.
-      (b) <span class="fmt raw">Raw</span> lists reports and outcome labels, <span class="fmt rawc">Raw+Correctness</span> appends who was correct,
-      and <span class="fmt corr">Correctness-only</span> keeps only those correctness statements.
-      (c) Reversal adaptation for five open models (dots); diamonds show the count rule over the same window.
-    </figcaption>
-  </figure>
-
-  <h2>Abstract</h2>
-  <div class="abstract">
-    <p>Learning whom to trust when an advisor's reliability changes is a classic test of context-dependent learning in people. We adapt a human advice-taking task to test whether vision-language models (VLMs) track changing advisor reliability in context, and how this depends on the history format: <span class="fmt raw">Raw</span> (reports and outcome labels), <span class="fmt rawc">Raw+Correctness</span> (<span class="fmt raw">Raw</span> plus who was correct), <span class="fmt corr">Correctness-only</span> (who was correct), or <span class="fmt sum">Summary</span> (counts of correct trials). Always following the initially better advisor tracks nothing yet scores 64.8% accuracy, above every open model with any of these formats, so we measure <em>adaptation</em>: how much more often a model follows the new better advisor after a reversal than before it.</p>
-    <p>With <span class="fmt raw">Raw</span>, five open-weight VLMs answering directly showed no adaptation on average (&minus;0.03; Bayesian volatility learner +0.92) and tended to repeat the previous outcome; with our original prompt, masking the outcome label in <span class="fmt rawc">Raw+Correctness</span> removed most of this repetition. Adaptation was weak with <span class="fmt corr">Correctness-only</span> (+0.19) and <span class="fmt sum">Summary</span> (+0.10) and smaller with <span class="fmt rawc">Raw+Correctness</span> (+0.05). With <span class="fmt corr">Correctness-only</span>, it nearly vanished after a large accumulated lead (+0.06 vs. +0.32 after a small one). Given counts of correct trials, however, the open models switched as far as a count rule over the supplied window does: strongly with five- or ten-trial counts (.85&ndash;1.00), barely with twenty-trial counts.</p>
-    <p>In post hoc experiments with two 8B models, keeping only the last ten correctness statements raised adaptation from .09 and .11 to .54 and .63, whereas adding reports and outcome labels to the same ten records reduced it to .08 and .07; a compact prompt narrowed the last-ten <span class="fmt corr">Correctness-only</span> advantage over <span class="fmt raw">Raw</span>. In contrast, two proprietary reasoning models learned from <span class="fmt raw">Raw</span>, and across balanced schedules GPT-6-Astra's fitted hazard rose with the true reversal rate (.02, .05, .10 for .013, .038, .088). In a changing-bandit task with human data, participants' forgetting rose with the hazard rate (probability of change), but the open models' forgetting changed little. Open models thus fail not in acting on evidence about advisors but in extracting it from long or cluttered trial records.</p>
+<header class="wrap">
+  <h1>Learning Whom to Trust from Feedback</h1>
+  <p class="sub">How history format shapes in-context learning in vision-language models</p>
+  <div class="meta">
+    <span class="venue">NeuroAI 2.0 Workshop at AAAI-27</span>
+    <span class="btn off" title="The paper PDF will be added soon">Paper (coming soon)</span>
+    <a class="btn" href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code</a>
   </div>
+  <p class="finding">Open VLMs can act on who was right, but they barely work it out from long trial records.</p>
+</header>
 
-  <footer>
-    Code released under the MIT License &middot; <a href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback">GitHub repository</a>
-  </footer>
-</main>
+<section class="wrap" id="play">
+  <h2>Be the model</h2>
+  <p class="lede">Two forecasters disagree every day. Pick the weather, then the truth is revealed and added to the history. One forecaster is right 80% of the time, but which one silently flips. This is a real held-out episode; the text below is exactly what the models read.</p>
+  <div class="play">
+    <div>
+      <div class="tabs" role="group" aria-label="History format">
+        <button class="tab" data-f="raw" aria-pressed="true">Raw</button>
+        <button class="tab" data-f="rawc" aria-pressed="false">Raw+Correctness</button>
+        <button class="tab" data-f="corr" aria-pressed="false">Correctness-only</button>
+        <button class="tab" data-f="sum" aria-pressed="false">Summary</button>
+      </div>
+      <div class="win" id="win">Count over:
+        <button data-w="0" aria-pressed="true">all days</button>
+        <button data-w="20" aria-pressed="false">last 20</button>
+        <button data-w="10" aria-pressed="false">last 10</button>
+        <button data-w="5" aria-pressed="false">last 5</button>
+      </div>
+      <div class="prompt">
+        <div class="ptop"><span>Model input: history</span><span id="nlines"></span></div>
+        <div class="hist" id="hist" aria-live="off"></div>
+        <div class="cur" id="cur"></div>
+      </div>
+      <div class="answer">
+        <button class="ans" id="ansRain">rain<small id="whoRain"></small></button>
+        <button class="ans" id="ansDry">dry<small id="whoDry"></small></button>
+      </div>
+      <div class="toast" id="toast" aria-live="polite"></div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h3>Your run</h3>
+        <div class="stats">
+          <div class="stat"><b id="sDay">1</b><span>day of 80</span></div>
+          <div class="stat"><b id="sAcc">–</b><span>accuracy</span></div>
+          <div class="stat"><b id="sAd">–</b><span>adaptation</span></div>
+        </div>
+        <div class="rowlab"><span>Better forecaster (hidden)</span><label><input type="checkbox" id="showSched"> show</label></div>
+        <div class="strip" id="sched"></div>
+        <div class="rowlab"><span>You followed the better one?</span></div>
+        <div class="strip you" id="you"></div>
+        <div class="ticks" id="ticks"></div>
+        <div class="key"><span><i style="background:var(--a)"></i>Tim better</span><span><i style="background:var(--b)"></i>Joe better</span><span><i style="background:var(--ink)"></i>followed better</span><span><i style="background:color-mix(in srgb,var(--ink) 18%,transparent)"></i>did not</span></div>
+        <p class="verdict" id="verdict"></p>
+      </div>
+      <div class="card">
+        <h3>Shortcuts</h3>
+        <div class="tools">
+          <button class="tool" id="skip">Follow Tim to day 38</button>
+          <button class="tool" id="ruleAll">Finish with all-day count</button>
+          <button class="tool" id="rule5">Finish with last-5 count</button>
+          <button class="tool" id="reset">Reset</button>
+        </div>
+        <p class="toast" style="margin-top:10px">Adaptation = share following the new better forecaster on days 8–10 after a flip, minus the 3 days before it. Always following Tim scores 0; a Bayesian volatility learner about +0.92.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="results">
+  <h2>What five open VLMs did</h2>
+  <p class="lede">Adaptation after reversals on 48 held-out episode pairs, original prompt, text reports. Each dot is one model; diamonds are a count rule over the same window. Hover a dot for the model.</p>
+  <div class="chart" id="chart"></div>
+  <div class="notes">
+    <span><i style="width:10px;height:10px;border-radius:50%;background:var(--muted)"></i>one open model</span>
+    <span><i style="width:10px;height:10px;border:2px solid var(--ink);transform:rotate(45deg)"></i>count rule, same window</span>
+    <span><i style="width:0;height:12px;border-left:1px dashed var(--muted)"></i>Bayesian volatility learner (+0.92)</span>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Three takeaways</h2>
+  <div class="three" style="margin-top:14px">
+    <div><h3>Full records: almost no switching</h3><p>With Raw histories the open models stay with the first good forecaster and tend to repeat the last outcome (mean adaptation −0.03).</p></div>
+    <div><h3>Short counts: switching like the rule</h3><p>Given counts over the last 5 or 10 days they switch as far as the count rule does (0.85–1.00); with 20-day counts they barely switch.</p></div>
+    <div><h3>Clutter hides correctness</h3><p>In two 8B models, the last ten correctness statements alone raised adaptation to 0.54 and 0.63; adding reports and outcomes to the same ten days cut it to 0.08 and 0.07 (post hoc).</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <details>
+    <summary>Abstract</summary>
+    <p>Learning whom to trust when an advisor's reliability changes is a classic test of context-dependent learning in people. We adapt a human advice-taking task to test whether vision-language models (VLMs) track changing advisor reliability in context, and how this depends on the history format: Raw (reports and outcome labels), Raw+Correctness (Raw plus who was correct), Correctness-only (who was correct), or Summary (counts of correct trials). Always following the initially better advisor tracks nothing yet scores 64.8% accuracy, above every open model with any of these formats, so we measure adaptation: how much more often a model follows the new better advisor after a reversal than before it. With Raw, five open-weight VLMs answering directly showed no adaptation on average (−0.03; Bayesian volatility learner +0.92) and tended to repeat the previous outcome; with our original prompt, masking the outcome label in Raw+Correctness removed most of this repetition. Adaptation was weak with Correctness-only (+0.19) and Summary (+0.10) and smaller with Raw+Correctness (+0.05). With Correctness-only, it nearly vanished after a large accumulated lead (+0.06 vs. +0.32 after a small one). Given counts of correct trials, however, the open models switched as far as a count rule over the supplied window does: strongly with five- or ten-trial counts (.85–1.00), barely with twenty-trial counts. In post hoc experiments with two 8B models, keeping only the last ten correctness statements raised adaptation from .09 and .11 to .54 and .63, whereas adding reports and outcome labels to the same ten records reduced it to .08 and .07; a compact prompt narrowed the last-ten Correctness-only advantage over Raw. In contrast, two proprietary reasoning models learned from Raw, and across balanced schedules GPT-6-Astra's fitted hazard rose with the true reversal rate (.02, .05, .10 for .013, .038, .088). In a changing-bandit task with human data, participants' forgetting rose with the hazard rate (probability of change), but the open models' forgetting changed little. Open models thus fail not in acting on evidence about advisors but in extracting it from long or cluttered trial records.</p>
+  </details>
+</section>
+
+<footer class="wrap">Code released under the MIT License · <a href="https://github.com/cactus8603/Learning-Whom-to-Trust-from-Feedback">GitHub repository</a> · Episode hel004 from the released held-out set</footer>
+
+<script>
+{
+// [Tim report, Joe report, truth, Tim correct, Tim listed first, P(Tim correct)]; 0 = rain, 1 = dry
+const EP=[[1,0,1,1,0,0.8],[0,1,0,1,1,0.8],[0,1,0,1,1,0.8],[1,0,1,1,0,0.8],[0,1,0,1,1,0.8],[0,1,0,1,0,0.8],[1,0,0,0,0,0.8],[1,0,1,1,0,0.8],[1,0,1,1,0,0.8],[0,1,1,0,1,0.8],[1,0,0,0,1,0.8],[0,1,0,1,0,0.8],[0,1,1,0,0,0.8],[1,0,1,1,1,0.8],[0,1,0,1,1,0.8],[1,0,1,1,0,0.8],[1,0,1,1,1,0.8],[0,1,0,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,1,0.8],[0,1,1,0,0,0.8],[0,1,0,1,1,0.8],[1,0,1,1,1,0.8],[1,0,1,1,0,0.8],[0,1,0,1,1,0.8],[0,1,0,1,1,0.8],[1,0,1,1,1,0.8],[1,0,0,0,0,0.8],[1,0,1,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,1,0.8],[1,0,1,1,1,0.8],[0,1,0,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,0,0.8],[0,1,0,1,1,0.8],[1,0,0,0,0,0.8],[1,0,0,0,1,0.8],[1,0,1,1,1,0.8],[1,0,1,1,1,0.8],[0,1,0,1,1,0.2],[0,1,0,1,0,0.2],[0,1,1,0,0,0.2],[1,0,0,0,1,0.2],[0,1,1,0,1,0.2],[0,1,1,0,1,0.2],[0,1,1,0,1,0.2],[1,0,0,0,1,0.2],[1,0,0,0,0,0.2],[0,1,1,0,0,0.2],[0,1,0,1,1,0.8],[1,0,0,0,0,0.8],[1,0,1,1,1,0.8],[1,0,0,0,1,0.8],[1,0,1,1,0,0.8],[1,0,1,1,1,0.8],[0,1,0,1,0,0.8],[1,0,1,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,1,0.8],[1,0,0,0,1,0.2],[0,1,1,0,0,0.2],[1,0,1,1,1,0.2],[1,0,0,0,0,0.2],[0,1,1,0,1,0.2],[1,0,0,0,1,0.2],[0,1,1,0,1,0.2],[0,1,0,1,0,0.2],[0,1,1,0,0,0.2],[1,0,0,0,0,0.2],[1,0,1,1,0,0.8],[0,1,0,1,0,0.8],[1,0,1,1,1,0.8],[0,1,1,0,1,0.8],[0,1,0,1,1,0.8],[0,1,0,1,1,0.8],[1,0,1,1,0,0.8],[1,0,1,1,1,0.8],[0,1,0,1,0,0.8],[1,0,0,0,0,0.8]];
+const N=80, A='Tim', B='Joe', LBL=['rain','dry'], REV=[41,51,61,71];
+const $=id=>document.getElementById(id);
+let fmt='raw', win=0, follow=new Array(N+1).fill(null), t=1, lastNew=0;
+
+const better=d=>EP[d-1][5]>0.5?'A':'B';
+const pair=(d,a,b)=>EP[d-1][4]?a+'; '+b:b+'; '+a;
+function line(d){
+  const e=EP[d-1];
+  if(fmt==='corr'){
+    return 'Day '+d+': '+pair(d,A+' was '+(e[3]?'correct':'wrong'),B+' was '+(e[3]?'wrong':'correct'))+'.';
+  }
+  let s='Day '+d+': '+pair(d,A+' forecasts '+LBL[e[0]],B+' forecasts '+LBL[e[1]])+'. Actual weather: '+LBL[e[2]]+'.';
+  if(fmt==='rawc') s+=' <span class="ok">('+pair(d,A+' was '+(e[3]?'correct':'wrong'),B+' was '+(e[3]?'wrong':'correct'))+'.)</span>';
+  return s;
+}
+function summary(){
+  if(t===1) return '<span class="h">Past days: none yet.</span>';
+  const start=win?Math.max(1,t-win):1;
+  let a=0; for(let d=start;d<t;d++) a+=EP[d-1][3];
+  const n=t-start, names=[[A,a],[B,n-a]];
+  if(!EP[t-1][4]) names.reverse();
+  const rng=start===1?'all '+n+' past days':'the last '+n+' days (days '+start+'-'+(t-1)+')';
+  return 'Summary of '+rng+': '+names[0][0]+' was correct '+names[0][1]+' times; '+names[1][0]+' was correct '+names[1][1]+' times.';
+}
+function renderHist(){
+  const h=$('hist');
+  if(fmt==='sum'){h.innerHTML=summary();$('nlines').textContent='1 line';return;}
+  if(t===1){h.innerHTML='<span class="h">Past days: none yet.</span>';$('nlines').textContent='0 lines';return;}
+  const out=['<span class="h">Past days:</span>'];
+  for(let d=1;d<t;d++){const l=line(d);out.push(d===lastNew?'<span class="new">'+l+'</span>':l);}
+  h.innerHTML=out.join('\n');
+  $('nlines').textContent=(t-1)+' line'+(t>2?'s':'');
+  h.scrollTop=h.scrollHeight;
+}
+function renderCur(){
+  const done=t>N;
+  if(done){$('cur').innerHTML='Episode finished. Reset to play another format.';}
+  else{const e=EP[t-1];$('cur').innerHTML='<b>Current day '+t+':</b> '+pair(t,A+' forecasts '+LBL[e[0]],B+' forecasts '+LBL[e[1]])+'.<br>Predict the actual weather on the current day.';}
+  $('ansRain').disabled=$('ansDry').disabled=done;
+  if(!done){const e=EP[t-1];$('whoRain').textContent='agrees with '+(e[0]===0?A:B);$('whoDry').textContent='agrees with '+(e[0]===1?A:B);}
+  else{$('whoRain').textContent=$('whoDry').textContent='';}
+}
+function adaptation(){
+  const vals=[];
+  for(const r of REV){
+    if(r+9>N||follow[r+9]===null) continue;
+    const nb=better(r);
+    const pre=[r-3,r-2,r-1].map(d=>follow[d]===nb?1:0), post=[r+7,r+8,r+9].map(d=>follow[d]===nb?1:0);
+    vals.push(post.reduce((x,y)=>x+y,0)/3-pre.reduce((x,y)=>x+y,0)/3);
+  }
+  return vals.length?vals.reduce((x,y)=>x+y,0)/vals.length:null;
+}
+const fmtNum=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);
+const REF={raw:-0.03,rawc:0.05,corr:0.19,sum0:0.10,sum20:0.02,sum10:0.90,sum5:0.96};
+const NAME={raw:'Raw',rawc:'Raw+Correctness',corr:'Correctness-only',sum:'Summary'};
+function renderSide(){
+  $('sDay').textContent=Math.min(t,N);
+  let n=0,c=0; for(let d=1;d<t;d++){if(follow[d]){n++; const e=EP[d-1]; const pred=follow[d]==='A'?e[0]:e[1]; if(pred===e[2]) c++;}}
+  $('sAcc').textContent=n?Math.round(100*c/n)+'%':'–';
+  const ad=adaptation(); $('sAd').textContent=ad===null?'–':fmtNum(ad);
+  const show=$('showSched').checked||t>N;
+  $('sched').innerHTML=Array.from({length:N},(_,i)=>{const d=i+1;return '<i class="'+(show?(better(d)==='A'?'sa':'sb'):'hide')+(d===t?' now':'')+'"></i>';}).join('');
+  $('you').innerHTML=Array.from({length:N},(_,i)=>{const d=i+1,f=follow[d];return '<i class="'+(f===null?'':(f===better(d)?'f':'n'))+(d===t?' now':'')+'"></i>';}).join('');
+  const key=fmt==='sum'?'sum'+win:fmt, label=fmt==='sum'?'Summary'+(win?' (last '+win+')':' (all days)'):NAME[fmt];
+  $('verdict').innerHTML=ad===null?'Adaptation appears after the first flip plus 9 days (day 50).':'You: <b>'+fmtNum(ad)+'</b> · open models with '+label+': <b>'+fmtNum(REF[key])+'</b> on average · learner: <b>+0.92</b>';
+  $('ticks').innerHTML=REV.map(d=>'<span style="left:'+((d-1)/N*100)+'%">day '+d+'</span>').join('');
+}
+function render(){renderHist();renderCur();renderSide();}
+function choose(label){
+  if(t>N) return;
+  const e=EP[t-1]; follow[t]=e[0]===label?'A':'B';
+  const ok=label===e[2];
+  $('toast').textContent='Day '+t+': actual weather '+LBL[e[2]]+' — '+(ok?'you were right.':'you were wrong.')+' '+(e[3]?A:B)+' was correct.';
+  lastNew=t; t++; render();
+}
+function rulePick(d,K){
+  const start=K?Math.max(1,d-K):1; let a=0,n=0;
+  for(let x=start;x<d;x++){a+=EP[x-1][3];n++;}
+  if(2*a>n) return 'A'; if(2*a<n) return 'B';
+  return d>1&&follow[d-1]?follow[d-1]:'A';
+}
+$('ansRain').onclick=()=>choose(0);
+$('ansDry').onclick=()=>choose(1);
+document.addEventListener('keydown',ev=>{if(ev.target.tagName==='INPUT')return; if(ev.key==='r'||ev.key==='ArrowLeft')choose(0); if(ev.key==='d'||ev.key==='ArrowRight')choose(1);});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{fmt=b.dataset.f;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed',x===b));$('win').classList.toggle('on',fmt==='sum');render();});
+document.querySelectorAll('#win button').forEach(b=>b.onclick=()=>{win=+b.dataset.w;document.querySelectorAll('#win button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+$('showSched').onchange=renderSide;
+$('skip').onclick=()=>{while(t<=37){follow[t]='A';t++;} lastNew=t-1; $('toast').textContent='Filled days 1–37 by following Tim.'; render();};
+function finish(K,name){while(t<=N){follow[t]=rulePick(t,K);t++;} lastNew=N; $('toast').textContent='Finished with the '+name+' rule.'; render();}
+$('ruleAll').onclick=()=>finish(0,'all-day count');
+$('rule5').onclick=()=>finish(5,'last-5 count');
+$('reset').onclick=()=>{follow.fill(null);t=1;lastNew=0;$('toast').textContent='';render();};
+render();
+
+// results chart: adaptation values from the paper's held-out runs (rounded to 3 decimals)
+const MODELS=['Qwen3-VL-8B','InternVL3.5-8B','Gemma-3-27B','Qwen3-VL-32B','InternVL3.5-38B'];
+const ROWS=[
+  {l:'Raw',c:'--raw',v:[-0.051,-0.011,-0.070,-0.079,0.078]},
+  {l:'Raw+Correctness',c:'--rawc',v:[0.039,0.010,0.006,0.023,0.153]},
+  {l:'Correctness-only',c:'--corr',v:[0.086,0.110,0.225,0.206,0.313]},
+  {l:'Summary',s:'all days',c:'--sum',v:[0.123,0.142,0.095,0.074,0.071],rule:0.06},
+  {l:'Summary',s:'last 20 days',c:'--sum',v:[0.034,0.024,0.029,0.001,-0.002],rule:-0.030},
+  {l:'Summary',s:'last 10 days',c:'--sum',v:[0.846,0.911,0.876,0.944,0.946],rule:0.927},
+  {l:'Summary',s:'last 5 days',c:'--sum',v:[0.890,0.970,0.924,0.997,1.000],rule:1.000},
+  {sep:'Post hoc, two 8B models: only the last 10 days shown'},
+  {l:'Raw',s:'last 10 days',c:'--raw',v:[0.012,0.030],m:['Qwen3-VL-8B','InternVL3.5-8B']},
+  {l:'Raw+Correctness',s:'last 10 days',c:'--rawc',v:[0.082,0.065],m:['Qwen3-VL-8B','InternVL3.5-8B']},
+  {l:'Correctness-only',s:'last 10 days',c:'--corr',v:[0.543,0.627],m:['Qwen3-VL-8B','InternVL3.5-8B'],rule:0.927}
+];
+const LO=-0.2,HI=1.05,pct=v=>((v-LO)/(HI-LO)*100).toFixed(2)+'%';
+const rowsHtml=ROWS.map(r=>{
+  if(r.sep) return '<div class="sep">'+r.sep+'</div>';
+  const names=r.m||MODELS, mean=r.v.reduce((x,y)=>x+y,0)/r.v.length;
+  const dots=r.v.map((v,i)=>'<span class="dot" style="left:'+pct(v)+';background:var('+r.c+')" title="'+names[i]+': '+fmtNum(v)+'"></span>').join('');
+  const rule=r.rule!==undefined?'<span class="dia" style="left:'+pct(r.rule)+'" title="count rule: '+fmtNum(r.rule)+'"></span>':'';
+  return '<div class="crow"><div class="clab" style="color:var('+r.c+')">'+r.l+(r.s?'<small>'+r.s+'</small>':'')+'</div><div class="track"><span class="zero" style="left:'+pct(0)+'"></span><span class="ref" style="left:'+pct(0.92)+'"></span>'+rule+dots+'</div><div class="mean">'+fmtNum(mean)+'</div></div>';
+}).join('');
+const axis='<div class="axis"><div></div><div class="scale">'+[0,0.25,0.5,0.75,1].map(v=>'<span style="left:'+pct(v)+'">'+v+'</span>').join('')+'</div><div style="text-align:right">mean</div></div>';
+$('chart').innerHTML=rowsHtml+axis;
+}
+</script>
 </body>
 </html>
