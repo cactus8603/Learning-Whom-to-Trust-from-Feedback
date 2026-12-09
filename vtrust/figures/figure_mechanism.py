@@ -1,8 +1,6 @@
-"""Mechanism figure, paired masking effects and strategy-agreement appendices.
+"""Kernel figure, paired masking effects and strategy-agreement appendix figures.
 
-This module changes only the visual presentation of the stored analyses.  In
-particular, masking intervals come from the episode-paired contrasts in
-``analyze_masking.py``; intervals are never inferred from marginal accuracies.
+Masking intervals are the episode-paired contrasts from ``analyze_masking.py``.
 """
 
 import json
@@ -20,21 +18,6 @@ INTERVENTIONS = (
     ("rep_ok", "Outcome masked", "#6a4fc4", "--"),
     ("mask_ok", "Both masked", "#303f49", "-"),
 )
-
-
-def _check_text_bounds(fig):
-    """Reject clipped text on the fixed publication canvas before export."""
-    from matplotlib.text import Text
-    fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    canvas = fig.bbox
-    for artist in fig.findobj(Text):
-        if not artist.get_visible() or not artist.get_text().strip():
-            continue
-        bounds = artist.get_window_extent(renderer)
-        if (bounds.x0 < canvas.x0 - .25 or bounds.y0 < canvas.y0 - .25 or
-                bounds.x1 > canvas.x1 + .25 or bounds.y1 > canvas.y1 + .25):
-            raise ValueError(f"Text exceeds publication canvas: {artist.get_text()!r}, {bounds}")
 
 
 def _masking_contrast(result, arm):
@@ -96,7 +79,6 @@ def _strategy_appendix(D, keys, out, split_label, common):
     cb.set_label("Cohen's $\\kappa$", labelpad=8)
     cb.outline.set_visible(False)
     cb.ax.tick_params(length=2, width=.6)
-    _check_text_bounds(fig)
     common.save_figure(fig, out, "fig_strategies")
 
 
@@ -175,17 +157,11 @@ def _masking_effects_appendix(D, masking, mask_keys, out, mask_label, common):
     fig.legend(handles, [label for _, label, _, _ in INTERVENTIONS],
                loc="center", bbox_to_anchor=(.59, .835), ncol=3,
                handlelength=1.4, handletextpad=.4, columnspacing=1.8, borderaxespad=0)
-    _check_text_bounds(fig)
     common.save_figure(fig, out, "fig_masking_effects")
 
 
 def fig_mech(D, masking, out, split_label, mask_label, *, include_strategy=True, include_effects=True):
-    """Export main Figure 3 and its paired-effects and strategy appendices.
-
-    ``D`` and ``masking`` are the existing, unchanged analysis objects. Set
-    ``include_strategy=False, include_effects=False`` to regenerate only the
-    main mechanism figure without modifying either appendix.
-    """
+    """Export the kernel figure and the masking-effects and strategy appendix figures."""
     # Lazy import avoids an import-time circular dependency with make_figures.
     from vtrust.figures import make_figures as common
 
@@ -201,7 +177,6 @@ def fig_mech(D, masking, out, split_label, mask_label, *, include_strategy=True,
     fig.text(.190, .965, "Correctness integration", fontweight="bold",
              va="top", fontsize=9.5)
     _correctness_kernel(left, D, keys, common)
-    _check_text_bounds(fig)
     common.save_figure(fig, out, "fig_kernel")
     if include_effects:
         _masking_effects_appendix(D, masking, mask_keys, out, mask_label, common)

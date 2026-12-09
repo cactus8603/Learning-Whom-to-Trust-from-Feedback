@@ -824,7 +824,7 @@ def api_compact_prompt(n_boot=10000, seed=0):
     """api_compact_prompt: GPT-6-Astra under the original vs the compact prompt, same 24 main
     held-out pairs, trials 4,8,...,80, effort low. Restricted to (episode, t, condition) answered under both prompts.
     Accuracy per pair; adaptation in the sparse window (pre 5, post 4-9) as in api_adaptation. Episode-pair bootstrap of
-    differences. Decision rule fixed before results: "prompt dependence mainly affects open models" if the Raw
+    differences. Decision rule: "prompt dependence mainly affects open models" if the Raw
     adaptation difference has a 95% CI within +-0.1."""
     eps = {e['episode_id']: e for e in (json.loads(l) for l in open(DATA_DIR / 'episodes_v3/episodes.jsonl'))}
     files = {'orig': RUNS_API_DIR / 'main_gpt6astra.jsonl', 'compact': RUNS_API_DIR / 'main_compact_gpt6astra_low.jsonl'}

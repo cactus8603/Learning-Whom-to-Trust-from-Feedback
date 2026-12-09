@@ -11,7 +11,6 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
-import sys
 
 import numpy as np
 
@@ -67,8 +66,8 @@ def analyze_runs(run_dirs, n_boot=10000, seed=0, expected_pairs=None):
     rows, info = am.load_rows(run_dirs, strict=True)
     rows = [r for r in rows if r['readout'] == 'choice' and r['_split'] == 'held_out'
             and r['_arm'] in ARMS.values()]
-    if not rows or any(not r['_exact'] for r in rows):
-        raise am.AnalysisError('readout sensitivity requires nonempty exact held-out choice logits')
+    if not rows:
+        raise am.AnalysisError('readout sensitivity requires held-out choice logits')
     report = {}
     paired = am.pair_trials(rows, strict=True, report=report)
     groups = {cell[:4] for cell in paired}

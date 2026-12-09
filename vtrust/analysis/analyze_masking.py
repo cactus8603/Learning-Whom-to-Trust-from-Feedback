@@ -54,14 +54,24 @@ def main():
     ap.add_argument('--split', default='dev', choices=['dev', 'ho'])
     a = ap.parse_args()
     a.out_dir = a.out_dir or RESULTS_DIR / f'masking_{a.split}'
-    a.out_dir.mkdir(parents=True, exist_ok=True)
-    out, lines = {}, []
-    for m, name in MODELS.items():
+    found = {}
+    for m in MODELS:
         D = dirs_for(m, a.split, a.root)
         if not a.partial:
             D = {k: v for k, v in D.items() if any(v.glob('_COMPLETE*'))}
-        if len(D) < 2:
-            continue
+        if len(D) >= 2:
+            found[m] = D
+    if not found:
+        msg = (f'no model has at least two {"" if a.partial else "complete "}{a.split} runs '
+               f'({", ".join(BASE.values()) if a.split == "dev" else "ho_full_*, ho_sum_all"}, mask_*) under {a.root}; '
+               'run the jobs first')
+        if not a.partial:
+            raise SystemExit(f'analyze_masking: {msg}')
+        print(f'warning: {msg}', file=sys.stderr)
+    a.out_dir.mkdir(parents=True, exist_ok=True)
+    out, lines = {}, []
+    for m, D in found.items():
+        name = MODELS[m]
         rows, _ = am.load_rows(list(D.values()), strict=not a.partial)
         rows = [r for r in rows if r['readout'] == 'choice']
         paired = am.pair_trials(rows, strict=not a.partial)

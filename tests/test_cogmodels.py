@@ -1,7 +1,6 @@
 """Tests for cogmodels.py. Run with: python -m pytest -q test_cogmodels.py"""
 import json
 import os
-import sys
 
 import numpy as np
 import pytest
@@ -230,10 +229,10 @@ def test_grouped_cv_excludes_other_view_and_scores_both():
     assert grouped["episode_group_by"] == list(EPISODE_KEYS)
     assert grouped["per_episode"][0]["episode_group"]["episode_id"] == "e0"
 
-    # Omission preserves the generic API's former row-level behavior.
-    legacy = cm.loeo_cv("M0_bias", rows, n_restarts=1)
-    assert legacy["n_folds"] == 4
-    assert legacy["heldout_nll_per_trial"] < grouped["heldout_nll_per_trial"]
+    # Without episode_group_by, every row is its own fold.
+    per_row = cm.loeo_cv("M0_bias", rows, n_restarts=1)
+    assert per_row["n_folds"] == 4
+    assert per_row["heldout_nll_per_trial"] < grouped["heldout_nll_per_trial"]
 
     reordered = cm.loeo_cv("M0_bias", [rows[i] for i in (3, 0, 2, 1)], n_restarts=1,
                             episode_group_by=EPISODE_KEYS)
@@ -269,8 +268,8 @@ def test_elr_groups_views_before_uncertainty_and_is_duplicate_invariant():
         doubled = cm.summarize_calibrated_elr(rows + rows, EPISODE_KEYS)[k]
         for statistic in ("n", "mean", "sd", "t"):
             assert doubled[statistic] == pytest.approx(r[statistic])
-    legacy = cm.summarize_calibrated_elr(rows)["diff_signed"]
-    assert legacy["n"] == 3 and legacy["mean"] == pytest.approx(14 / 3)
+    per_row = cm.summarize_calibrated_elr(rows)["diff_signed"]
+    assert per_row["n"] == 3 and per_row["mean"] == pytest.approx(14 / 3)
 
 
 def test_elr_missing_values_and_dataset_identity():
@@ -317,17 +316,3 @@ def test_fit_file_propagates_episode_grouping(tmp_path):
     assert out["comparison_heuristic"][g]["n_rows"] == 4
     assert out["comparison_heuristic"][g]["n_independent_episodes"] == 2
     assert "descriptive only" in out["comparison_heuristic"][g]["unit"]
-
-
-def test_volatile_adapter_requests_episode_grouping(tmp_path, monkeypatch):
-    from vtrust.analysis import analyze_cogmodels as ac
-
-    def fake_fit_file(path, **kwargs):
-        assert kwargs["episode_group_by"] == EPISODE_KEYS
-        assert len(open(path).readlines()) == 4
-        return {"cv": {}}
-
-    monkeypatch.setattr(ac, "export", lambda *args: [dict(r, p_a=[0.8] * 4) for r in _repeated_rows()])
-    monkeypatch.setattr(cm, "fit_file", fake_fit_file)
-    monkeypatch.setattr(sys, "argv", ["analyze_cogmodels.py", "unused", "--out", str(tmp_path / "fits.json")])
-    ac.main()

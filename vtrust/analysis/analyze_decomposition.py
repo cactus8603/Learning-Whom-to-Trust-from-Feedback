@@ -5,8 +5,8 @@ count rule. CPU only; reuses existing runs (runs/<model>/<job>).
     Summary over the last 10 trials > last-10 Correctness-only > last-10 Raw+Correctness > last-10 Raw,
     plus full-history Correctness-only. Adjacent differences use a paired episode-pair bootstrap.
 (2) Count-window agreement, five open models: adaptation of Summary over the last 5/10/20/all trials minus
-    the count rule over the same window, paired by episode pair. Equivalence margin +-0.10 (chosen post hoc,
-    stated as such): a window counts as equivalent when the 90% CI lies inside the margin.
+    the count rule over the same window, paired by episode pair. Equivalence margin +-0.10 (chosen post hoc):
+    a window counts as equivalent when the 90% CI lies inside the margin.
 
   python -m vtrust.analysis.analyze_decomposition [--out results/decomposition]
 """

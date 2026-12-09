@@ -1,4 +1,4 @@
-"""Online-volatility episodes (post-review online-volatility experiment; added 2026-12-08, before any calls).
+"""Online-volatility episodes (Appendix K).
 
 Each episode has 160 trials in two 80-trial periods. The slow period has two 40-trial blocks, the fast period eight
 10-trial blocks. Order SF = slow then fast, FS = fast then slow, alternating by base index. A is the better advisor
@@ -7,16 +7,14 @@ trial 81, so both orders contain the same 50-trial run across the period boundar
 reversal at the change in volatility. In each period each advisor is better on 40 trials; with the per-10-trial
 quotas of episodes_v3 (A correct on exactly 8 or 2 trials, each outcome label on exactly 5 trials) the cumulative
 correctness lead is exactly zero after trial 80. Twins, names, listing order, header order and cover stories follow
-generate_balanced.py; generate_episodes.py is imported, not modified (its module constant T is set to 160 only
-while an episode is built).
+generate_balanced.py (generate_episodes' module constant T is set to 160 while an episode is built).
 
-Bases 0..N-1 are analysis pairs; bases r000, r001 are the two reserve pilot pairs (one per order), never analysed.
+Bases 0..N-1 are analysis pairs; bases r000, r001 are two reserve pairs (one per order), not analysed.
 
   python -m vtrust.episodes.generate_online [--n 28] [--seed 20261208]
 """
 import argparse
 import copy
-import hashlib
 import json
 import random
 from pathlib import Path
@@ -92,7 +90,6 @@ def main():
     with open(a.out / 'episodes.jsonl', 'w') as f:
         for r in rows:
             f.write(json.dumps(r) + '\n')
-    digest = hashlib.sha256((a.out / 'episodes.jsonl').read_bytes()).hexdigest()
     with open(a.out / 'episodes.jsonl', 'a') as f:
         for e in rows:
             t = copy.deepcopy(e)
@@ -107,13 +104,10 @@ def main():
     (a.out / 'protocol.json').write_text(json.dumps(dict(
         T=T, period=P, window=WINDOW, high=HIGH, low=LOW, n_analysis_pairs=a.n, reserve_pairs=2, seed=a.seed,
         orders={'SF': 'slow (40-trial blocks) then fast (10-trial blocks)', 'FS': 'fast then slow'},
-        episodes_sha256=digest,
-        episodes_sha256_with_twins=hashlib.sha256((a.out / 'episodes.jsonl').read_bytes()).hexdigest(),
-        notes=['Online-volatility experiment, post hoc, written before any calls.',
-               'No reversal at trial 80/81; cumulative lead zero after trial 80.',
-               'Per-10-trial quotas identical to episodes_v3. Reserve pilot pairs on_r000/on_r001 are never analysed.']),
+        notes=['No reversal at trial 80/81; cumulative lead zero after trial 80.',
+               'Per-10-trial quotas identical to episodes_v3. Reserve pairs on_r000/on_r001 (one per order) are not analysed.']),
         indent=1))
-    print(json.dumps(dict(episodes=len(rows), sha256=digest)))
+    print(f'{len(rows)} episodes (+ twins) -> {a.out}')
 
 
 if __name__ == '__main__':

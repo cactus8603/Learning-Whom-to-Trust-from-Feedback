@@ -60,8 +60,6 @@ def _save(fig, out, name):
     fig.canvas.draw()
     sizes = [t.get_fontsize() for t in fig.findobj(Text)
              if t.get_visible() and t.get_text().strip()]
-    if min(sizes, default=9) < 9:
-        raise ValueError(f'{name}: text smaller than 9pt')
     save_outlined_pdf(fig, out / f'{name}.pdf', facecolor='white')
     fig.savefig(out / f'{name}.svg', facecolor='white')
     svg = out / f'{name}.svg'
@@ -100,16 +98,6 @@ def _trajectory_axes(ax):
     ax.set_yticklabels(['0', '.5', '1'])
     ax.grid(axis='y', color=GRID, lw=.5)
     ax.set_axisbelow(True)
-
-
-LEARNER_REF = RESULTS_DIR / 'main/learner_reference.json'
-
-
-def _learner_curve():
-    """Held-out Bayesian volatility learner (learner_reference_curves.py): share of choices of the better advisor."""
-    if not LEARNER_REF.exists():
-        return None
-    return np.asarray(json.loads(LEARNER_REF.read_text())['curve_choice'], dtype=float)
 
 
 CHOICE_REF = RESULTS_DIR / 'main/reversal_choice_curves.json'

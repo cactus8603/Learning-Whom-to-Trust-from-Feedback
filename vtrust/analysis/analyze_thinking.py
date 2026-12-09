@@ -462,8 +462,8 @@ def load_direct(paths, episodes_override=None, strict=True):
                     continue
                 if r['episode_id'] not in eps:
                     raise AnalysisError(f'{f}: episode {r["episode_id"]} not in {ep_path}')
-                l, exact = am.row_logit(r)
-                r.update(_cond=f"control|{r['control']}", _model_id=mid, _rev=rev, _ep_sha=sha, _l=l, _exact=exact,
+                l = am.row_logit(r)
+                r.update(_cond=f"control|{r['control']}", _model_id=mid, _rev=rev, _ep_sha=sha, _l=l,
                          _src=str(rd), _slot=None, _ep_path=str(ep_path), _fpx=(mid, rev, sha, r.get('pixels')))
                 r['_base'], r['_twin'] = am.split_twin(r['episode_id'])
                 rows.append(r)

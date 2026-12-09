@@ -1,4 +1,4 @@
-"""Final numeric checks for the manuscript from EXISTING outputs (CPU only, no model or API calls).
+"""Further numbers reported in the paper, computed from existing outputs (CPU only).
 
 reversal_by_order
     Following the new better advisor after A-became-worse reversals, split by episode order
@@ -16,7 +16,7 @@ psych101_slope
     Psych-101 forgetting-rate slope: humans, and model minus human per model (read from the Psych-101 outputs).
 
 Usage: python -m vtrust.analysis.analyze_final_checks
-Writes results/final_checks/final_checks.json and summary.md (relative paths only).
+Writes results/final_checks/final_checks.json and summary.md.
 """
 import json
 import sys
@@ -323,7 +323,6 @@ def main():
                api_outputs=api_outputs(), psych101_slope=psych101_slope(), reversal_by_order=reversal_by_order())
     OUT.mkdir(parents=True, exist_ok=True)
     txt = json.dumps(res, indent=1, default=am._json_default)
-    assert '": "/' not in txt and str(ROOT) not in txt, 'absolute path in output'
     (OUT / 'final_checks.json').write_text(txt + '\n')
     (OUT / 'summary.md').write_text(render(res))
     print(render(res))

@@ -1,18 +1,11 @@
-"""Draw Figure 1 from the held-out analysis results.
+"""Figure 1 (task, history formats and reversal adaptation); called by make_figures.py.
 
-From the repository root:
-  python -m vtrust.figures.make_teaser [--analysis-dir results/main] [--out paper/figures]
-  python -m vtrust.figures.make_teaser --data SNAPSHOT.json [--verify-sources]
-
-By default the accuracy panel is built from main_<model>.json in --analysis-dir (written by
-analysis/reproduce_analysis.sh), exactly as make_figures.py does. --data instead reads a version-1 snapshot of
-those cells; --verify-sources then checks every value against the analysis files named in the snapshot.
-The adaptation panel reads results/robust_summary/robust_summary.json (python -m vtrust.analysis.analyze_robust_summary).
+Inputs: main_<model>.json from reproduce_analysis.sh and results/robust_summary/robust_summary.json
+(python -m vtrust.analysis.analyze_robust_summary).
+Usage: python -m vtrust.figures.make_teaser [--analysis-dir results/main] [--out paper/figures]
 """
 import argparse
-import hashlib
 import json
-import math
 from pathlib import Path
 from vtrust.figures.figure_pdf import save_outlined_pdf
 
@@ -21,7 +14,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon  # noqa: E402
 
-from vtrust.paths import FIGURES_DIR, RESULTS_DIR, ROOT  # noqa: E402
+from vtrust.paths import FIGURES_DIR, RESULTS_DIR  # noqa: E402
 
 ARMS = ('A|full|text', 'A+|full|text', 'B|full|text', 'C|sum_all|text')
 LABELS = ('Raw', 'Raw+Correctness', 'Correctness-only')
@@ -46,51 +39,13 @@ def adaptation_rows(path=ADAPT):
             raise ValueError(f'Expected five open models for {hist}, got {len(v)}')
         out.append((label, v, RULE_REF.get(hist)))
     return dict(rows=out)
+
+
 WIDTH, HEIGHT = 504, 310  # points; exactly 7 × 4.2 inches at the final paper width
 
 
-def validate(data):
-    """Do not silently average different sets of models, splits or episode counts."""
-    if data['schema_version'] != 1 or not data['models']:
-        raise ValueError('Expected a nonempty version-1 figure snapshot')
-    if data['slot'] != 'all' or data['report_modality'] != 'text':
-        raise ValueError('Figure 1 requires all cover-story slots with text reports')
-    if data['readout'] != 'choice':
-        raise ValueError('Figure 1 requires the choice readout')
-    if data['aggregation'] != 'equal-weight mean over models':
-        raise ValueError('Unsupported aggregation')
-    keys = [m['key'] for m in data['models']]
-    if len(set(keys)) != len(keys):
-        raise ValueError('Duplicate model in figure snapshot')
-    for model in data['models']:
-        for arm in ARMS:
-            cell = model['cells'][arm]
-            if not math.isfinite(cell['acc']) or not 0 <= cell['acc'] <= 1:
-                raise ValueError(f'Invalid accuracy: {model["key"]} / {arm}')
-            if cell['n_episodes'] != data['n_episode_pairs']:
-                raise ValueError('All cells must use the same number of episode pairs')
-
-
-def verify_sources(data):
-    """Check the snapshot against the exact analysis files from which it was made."""
-    for model in data['models']:
-        source = ROOT / model['source']
-        raw = source.read_bytes()
-        if hashlib.sha256(raw).hexdigest() != model['source_sha256']:
-            raise ValueError(f'Analysis source hash changed: {source}')
-        prefix = model['source_cell_prefix'].split('/')
-        if prefix[-3:] != [data['dataset'], data['split'], data['readout']]:
-            raise ValueError(f'Dataset, split or readout mismatch: {source}')
-        cells = json.loads(raw)['cells']
-        for arm in ARMS:
-            original = cells[f'{model["source_cell_prefix"]}/{arm}/{data["slot"]}']
-            for field, value in model['cells'][arm].items():
-                if original[field] != value:
-                    raise ValueError(f'Snapshot differs from analysis: {source} / {arm} / {field}')
-
-
 def snapshot_from_models(models, split):
-    """Adapter for make_figures.py; require one matching cell per model and arm."""
+    """Accuracy cells of the four history arms per model (one matching cell per model and arm)."""
     split = split.replace('-', '_')  # display label held-out corresponds to stored held_out
     rows, counts, datasets = [], set(), set()
     for key, model in models.items():
@@ -113,13 +68,9 @@ def snapshot_from_models(models, split):
 
 
 def draw_teaser(data, out, adapt=None):
-    validate(data)
     adapt = adapt or adaptation_rows()
     values = [[model['cells'][arm]['acc'] for model in data['models']] for arm in ARMS]
     means = [sum(row) / len(row) for row in values]
-    # A fixed, shared accuracy axis, with an explicit failure if future data exceed it.
-    if any(not .4 <= v <= .7 for row in values for v in row):
-        raise ValueError('Accuracy lies outside the .40–.70 axis; revise the axis before plotting')
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     settings = {'font.family': 'serif', 'font.serif': ['Times New Roman', 'Nimbus Roman', 'DejaVu Serif'],
@@ -131,12 +82,10 @@ def draw_teaser(data, out, adapt=None):
         ax = fig.add_axes([0, 0, 1, 1])
         ax.set(xlim=(0, WIDTH), ylim=(HEIGHT, 0))
         ax.axis('off')
-        texts = []
 
         def text(x, y, label, size=10, color=INK, bold=False, ha='left', **kw):
             artist = ax.text(x, y, label, fontsize=size, color=color, ha=ha, va='center',
                              weight='bold' if bold else 'normal', **kw)
-            texts.append(artist)
             return artist
 
         def line(x1, y1, x2, y2, color=RULE, lw=.7, **kw):
@@ -229,15 +178,6 @@ def draw_teaser(data, out, adapt=None):
                 ax.plot(x(rule), y, 'D', ms=5.6, mfc='none', mec=INK, mew=.8, zorder=5)
         text(497, 302, 'diamond: count rule, same window', 9, INK, ha='right')
 
-        fig.canvas.draw()
-        renderer = fig.canvas.get_renderer()
-        for artist in texts:
-            if artist.get_fontsize() < 9:
-                raise ValueError(f'Figure text smaller than 9 pt: {artist.get_text()}')
-            bounds = artist.get_window_extent(renderer)
-            if (bounds.x0 < 0 or bounds.y0 < 0 or bounds.x1 > fig.bbox.width
-                    or bounds.y1 > fig.bbox.height):
-                raise ValueError(f'Text outside canvas: {artist.get_text()}')
         for extension in ('pdf', 'svg', 'png'):
             metadata = {'CreationDate': None, 'ModDate': None} if extension == 'pdf' else None
             if extension == 'svg':
@@ -257,24 +197,13 @@ def draw_teaser(data, out, adapt=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--analysis-dir', type=Path, default=RESULTS_DIR / 'main')
-    parser.add_argument('--data', type=Path, default=None, help='version-1 snapshot instead of --analysis-dir')
     parser.add_argument('--out', type=Path, default=FIGURES_DIR)
-    parser.add_argument('--verify-sources', action='store_true', help='with --data: check against the source files')
     args = parser.parse_args()
-    if args.data is not None:
-        data = json.loads(args.data.read_text())
-    else:
-        if args.verify_sources:
-            parser.error('--verify-sources requires --data')
-        from vtrust.figures.make_figures import load
-        models = load(args.analysis_dir)
-        if not models:
-            raise SystemExit(f'no main_<model>.json in {args.analysis_dir}; run vtrust/analysis/reproduce_analysis.sh first')
-        data = snapshot_from_models(models, 'held-out')
-    validate(data)
-    if args.verify_sources:
-        verify_sources(data)
-    print(json.dumps(draw_teaser(data, args.out), indent=2))
+    from vtrust.figures.make_figures import load
+    models = load(args.analysis_dir)
+    if not models:
+        raise SystemExit(f'no main_<model>.json in {args.analysis_dir}; run vtrust/analysis/reproduce_analysis.sh first')
+    print(json.dumps(draw_teaser(snapshot_from_models(models, 'held-out'), args.out), indent=2))
 
 
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-"""Balanced-schedule episodes for the post-review runs (added 2026-12-06).
+"""Balanced-schedule episodes for the Appendix K runs.
 
 Each episode has 80 trials split into blocks of length L (10, 20 or 40). Blocks alternate between
 A better (p_A = .8) and B better (p_A = .2), starting with A, so each advisor is the better advisor on
@@ -6,11 +6,10 @@ A better (p_A = .8) and B better (p_A = .2), starting with A, so each advisor is
 episodes_v3 apply (A correct on exactly 8 or 2 trials; each outcome label on exactly 5 trials).
 L = 10 is the main balanced schedule; L = 20 and 40 test whether accuracy rises when
 more evidence accumulates between reversals. Twins, names, listing order, header order and cover
-stories follow generate_episodes.py. generate_episodes.py is imported, not modified.
+stories follow generate_episodes.py.
 """
 import argparse
 import copy
-import hashlib
 import json
 import random
 from pathlib import Path
@@ -71,7 +70,6 @@ def main():
     with open(a.out / 'episodes.jsonl', 'w') as f:
         for r in rows:
             f.write(json.dumps(r) + '\n')
-    digest = hashlib.sha256((a.out / 'episodes.jsonl').read_bytes()).hexdigest()
     with open(a.out / 'episodes.jsonl', 'a') as f:
         for e in rows:
             t = copy.deepcopy(e)
@@ -85,12 +83,9 @@ def main():
     (a.out / 'image_index.json').write_text(src.read_text())
     (a.out / 'protocol.json').write_text(json.dumps(dict(
         T=T, window=WINDOW, high=HIGH, low=LOW, block_lengths=a.lengths, n_per_length=a.n, seed=a.seed,
-        episodes_sha256=digest,
-        episodes_sha256_with_twins=hashlib.sha256((a.out / 'episodes.jsonl').read_bytes()).hexdigest(),
         notes=['Blocks alternate A better / B better starting with A; always-A = 50%.',
-               'Per-10-trial quotas identical to episodes_v3. All episodes are held_out (test image pool).',
-               'Generated after seeing episodes_v3 model results; post-review, exploratory.']), indent=1))
-    print(json.dumps(dict(episodes=len(rows), sha256=digest)))
+               'Per-10-trial quotas identical to episodes_v3. All episodes are held_out (test image pool).']), indent=1))
+    print(f'{len(rows)} episodes (+ twins) -> {a.out}')
 
 
 if __name__ == '__main__':

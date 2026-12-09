@@ -5,7 +5,7 @@ python -m vtrust.jobs.run_jobs --gpus 0 1 2 3 [--models qwen3vl32b ...] [--only 
   Each job's script is run as a module (`python -m vtrust.runners.run_volatile ...`) from the repository root.
   Tiers: 1 core held-out, robustness and control runs; 2 Summary variants and window selection, image/chart reports,
   Psych-101 and masking; 3 oracle/truncated variants, compact-prompt development runs of the larger models and the
-  reasoning model; 4 development-set wording and masking runs (8B models); 5 post-review runs (8B models).
+  reasoning model; 4 development-set wording and masking runs (8B models); 5 Appendix K runs (8B models).
 - Each job gets `gpus` devices (field of the job, 1 by default: one GPU that holds the model's bf16 weights, see
   `gb` in models.json; --gpus-per-job overrides it). Every job runs with --sharded, so the weights are placed over
   the devices it is given; the scoring path (bf16 weights, fp32 output head, candidate logits) is the same on any GPU.

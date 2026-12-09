@@ -1,4 +1,4 @@
-"""Frozen local Transformers backend with auditable candidate scoring."""
+"""Local Transformers backend: scores the candidate answer words of a frozen VLM from its raw logits."""
 import hashlib
 import json
 import re
@@ -29,7 +29,7 @@ COT_SUFFIX = "Think step by step, then give the final answer as 'Answer: <word>'
 
 
 def local_preprocessing(model_dir, pixels):
-    """Resolve only the audited native architectures; no weights are loaded."""
+    """Image preprocessing and chat settings for the supported architectures; no weights are loaded."""
     config = AutoConfig.from_pretrained(
         str(model_dir), local_files_only=True, trust_remote_code=False)
     if pixels not in (224, 448):
@@ -38,15 +38,15 @@ def local_preprocessing(model_dir, pixels):
         settings = dict(min_pixels=pixels*pixels, max_pixels=pixels*pixels)
     elif config.model_type == 'internvl':
         if pixels != 448:
-            raise ValueError('Audited native InternVL requires --pixels 448 and one tile.')
+            raise ValueError('InternVL requires --pixels 448 and one tile.')
         settings = dict(crop_to_patches=False, min_patches=1, max_patches=1,
                         size=dict(height=448, width=448))
     elif config.model_type == 'gemma3':
         settings = dict(do_pan_and_scan=False, size=dict(height=GEMMA3_IMAGE, width=GEMMA3_IMAGE))
         if getattr(config.get_text_config(), 'final_logit_softcapping', None) is not None:
-            raise ValueError('Gemma-3 checkpoint with final logit soft-capping: audit raw-logit scoring first.')
+            raise ValueError('Gemma-3 checkpoints with final logit soft-capping are not supported.')
     else:
-        raise ValueError('Unaudited model_type: ' + config.model_type)
+        raise ValueError('Unsupported model_type: ' + config.model_type)
     chat_policy = (dict(system=INTERNVL_SYSTEM, categorical_suffix=INTERNVL_SHORT_SUFFIX,
                         profile_suffix=None, categorical_short_answer=True,
                         profile_short_answer=False)
@@ -190,7 +190,7 @@ class FrozenVLM:
             torch_dtype=torch.bfloat16, device_map={'': 0}, attn_implementation='sdpa').eval()
         head = self.model.get_output_embeddings()
         if not isinstance(head, torch.nn.Linear):
-            raise RuntimeError('Audit the output head before scoring this architecture.')
+            raise RuntimeError('Unsupported output head for this architecture.')
         tied = head.weight.data_ptr() == self.model.get_input_embeddings().weight.data_ptr()
         device = head.weight.device
         # Stage the fp32 copy on the CPU and free an untied bf16 head first, so the peak is

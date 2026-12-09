@@ -1,4 +1,4 @@
-"""Analysis of the post-review runs of the two 8B models (written 2026-12-06, before any of their results was seen).
+"""Analysis of the Appendix K runs of the two 8B models (post hoc).
 
 Runs (all held-out, text reports, choice readout): balanced schedules (bal_*), the original prompt (shared with the
 main analysis: ho_full_text, ho_full_rawcoded, ho_full_coded, ho_sum_all), the compact prompt (ho_compact_*), compact
@@ -48,14 +48,14 @@ FMTS = ('raw', 'rawcoded', 'coded', 'sumall')
 ORIG = {'raw': 'ho_full_text', 'rawcoded': 'ho_full_rawcoded', 'coded': 'ho_full_coded', 'sumall': 'ho_sum_all'}
 ROB = {'raw': 'rob_full', 'rawcoded': 'rob_orig_rawcoded', 'coded': 'rob_orig_coded', 'sumall': 'rob_sum_all'}
 WIN10 = {'raw': 'ho_window10', 'rawcoded': 'ho_win10_rawcoded', 'coded': 'ho_win10_coded'}
-# Runs that exist only for the post-review analyses (8B models; tier 5 in vtrust/jobs/jobs.jsonl)
-POST_REVIEW = tuple([f'bal_{f}' for f in FMTS] + [f'ho_compact_c_{f}' for f in ('rep_ok', 'out_ok', 'mask_ok')]
+# Runs that exist only for the Appendix K analyses (8B models; tier 5 in vtrust/jobs/jobs.jsonl)
+K_RUNS = tuple([f'bal_{f}' for f in FMTS] + [f'ho_compact_c_{f}' for f in ('rep_ok', 'out_ok', 'mask_ok')]
                     + [f'ho_compact_{f}' for f in FMTS] + [f'ho_compact_lines_{f}' for f in FMTS]
                     + ['ho_orig_raw_of', 'ho_orig_raw_coded_of', 'ho_compact_raw_of', ROB['rawcoded'], ROB['coded']]
                     + [f'rob_mask_{f}' for f in ('rep_ok', 'out_ok', 'mask_ok')]
                     + [WIN10['coded'], WIN10['rawcoded'], 'ho_compact_win10_coded', 'ho_compact_win10_raw']
                     + [f'ho_{w}_{f}' for w in ('compact_header_lines', 'compact_lines_question') for f in FMTS])
-FOLLOWUP_RUNS = tuple(sorted(set(POST_REVIEW) | set(ORIG.values()) | set(ROB.values()) | set(WIN10.values())))
+FOLLOWUP_RUNS = tuple(sorted(set(K_RUNS) | set(ORIG.values()) | set(ROB.values()) | set(WIN10.values())))
 
 # Which answer word ends each previous-trial line (None: the line has no answer word).
 OUTCOME_LAST = {'raw', 'raw_coded', 'c_raw_coded', 'c_out_ok', 'out_ok'}
@@ -327,13 +327,13 @@ def main():
                                   ('compact', 'raw_of', 'ho_compact_raw', 'ho_compact_raw')):
             if have(f'{m}/ho_{w}_{f}', f'{m}/{base}'):
                 tests[f'{m}/outcome_first_{w}_{f}-{label}'] = paired(tabs[f'{m}/ho_{w}_{f}'], tabs[f'{m}/{base}'], 'acc')
-        # robust (no-quota robustness set): Correctness-only - Raw (pre-specified); masking vs Raw+Correctness
+        # robust (no-quota robustness set): Correctness-only - Raw; masking vs Raw+Correctness
         if have(f"{m}/{ROB['coded']}", f"{m}/{ROB['raw']}"):
             tests[f'{m}/robust_coded-raw'] = paired(tabs[f"{m}/{ROB['coded']}"], tabs[f"{m}/{ROB['raw']}"], 'acc')
         for f in ('rep_ok', 'out_ok', 'mask_ok'):
             if have(f'{m}/rob_mask_{f}', f"{m}/{ROB['rawcoded']}"):
                 tests[f'{m}/robust_mask_{f}-rawcoded'] = paired(tabs[f'{m}/rob_mask_{f}'], tabs[f"{m}/{ROB['rawcoded']}"], 'acc')
-    # Holm within each pre-specified family (across the two models)
+    # Holm within each test family (across the two models)
     fams = {'balanced_P1': [], 'balanced_P2': [], 'balanced_P3': [], 'compact_lines_sum-raw': [], 'robust_coded-raw': []}
     for k, v in tests.items():
         for f in fams:
@@ -346,7 +346,7 @@ def main():
             for (k, _), ph in zip(lst, am.holm([p for _, p in lst])):
                 tests[k]['p_holm'] = float(ph)
     (out / 'followup.json').write_text(json.dumps(dict(runs=res, tests=tests), indent=1, default=float))
-    lines = ['# Post-review results (analyze_followup.py)', '', '| run | n | acc | prepost | toB | lead 0-6 | lead >=15 | repeat | last word |',
+    lines = ['# Appendix K results (analyze_followup.py)', '', '| run | n | acc | prepost | toB | lead 0-6 | lead >=15 | repeat | last word |',
              '|---|---|---|---|---|---|---|---|---|']
     for k, s in res.items():
         kk = s['kernel']

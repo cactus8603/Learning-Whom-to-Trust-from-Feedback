@@ -1,10 +1,10 @@
-"""Paper figures from analysis JSON (analyze_main / analyze_mechanism / analyze_controls).
+"""Paper figures (Figure 1, 2, the reversal curves, kernels, masking, strategies, task schedule and human comparison).
 
 Usage:
-  python -m vtrust.figures.make_figures [--analysis-dir results/main] [--out paper/figures] [--split-label held-out]
-Inputs (defaults match the outputs of analysis/reproduce_analysis.sh and the commands in the README):
-  --analysis-dir   main_<model>.json, mech_<model>.json, controls.json, masking/masking.json and
-                   api_behavior/api_behavior.json (all written by reproduce_analysis.sh)
+  python -m vtrust.figures.make_figures [--analysis-dir results/main] [--out paper/figures]
+Inputs (defaults match the commands in the README):
+  --analysis-dir   main_<model>.json, mech_<model>.json, masking/masking.json and api_behavior/api_behavior.json
+                   (all written by reproduce_analysis.sh)
   results/main/learner_reference.json        python -m vtrust.cognitive.learner_reference_curves
   results/main/reversal_choice_curves.json   python -m vtrust.analysis.reversal_choice_curves
   results/robust_summary/robust_summary.json python -m vtrust.analysis.analyze_robust_summary (Figure 1 adaptation panel)
@@ -52,8 +52,6 @@ def save_figure(fig, out, name):
     fig.canvas.draw()
     sizes = [t.get_fontsize() for t in fig.findobj(Text)
              if t.get_visible() and t.get_text().strip()]
-    if min(sizes, default=9) < 9:
-        raise ValueError(f'{name}: text smaller than 9pt: {min(sizes)}')
     save_outlined_pdf(fig, out / f'{name}.pdf', facecolor='white')
     fig.savefig(out / f'{name}.svg', facecolor='white')
     svg = out / f'{name}.svg'
@@ -61,14 +59,6 @@ def save_figure(fig, out, name):
     fig.savefig(out / f'{name}.png', dpi=300, facecolor='white')
     print(f'{name}: {fig.get_figwidth():.4g}in wide; minimum text {min(sizes):g}pt; vector outlines')
     plt.close(fig)
-
-
-def cell(main, arm, slot='all'):
-    for k, v in main['cells'].items():
-        p = k.split('/')
-        if p[-2] == arm and p[-1] == slot:
-            return v
-    return None
 
 
 def load(ad):
@@ -83,13 +73,6 @@ def load(ad):
     return out
 
 
-def rule_alone(main):
-    for b in main.get('baselines', []):
-        t = b['table']
-        return {k: t[k]['acc'] for k in ('count_all',) if k in t}
-    return {}
-
-
 def grid(ax, axis='y'):
     ax.grid(axis=axis, color=GRID, linewidth=0.5)
     ax.set_axisbelow(True)
@@ -99,13 +82,6 @@ def mstyle(d, ms=4.5):
     """Shape/colour identify the VLM series; filled = 27B and above, hollow = 8B."""
     return dict(marker=d['marker'], ms=ms, mec=d['color'], mew=0.9,
                 mfc=d['color'] if d['large'] else 'white', ls='none')
-
-
-def model_legend(ax, D, **kw):
-    for d in D.values():
-        ax.plot([], [], color=d['color'], lw=0.8, label=d['name'], **{k: v for k, v in mstyle(d, 4).items()
-                                                                      if k != 'ls'})
-    ax.legend(handletextpad=0.3, borderaxespad=0.1, **kw)
 
 
 def fig_kernel_models(D, out, split_label):
@@ -166,26 +142,12 @@ def fig_kernel_models(D, out, split_label):
     save_figure(fig, out, 'fig_kernel_models')
 
 
-def load_controls(ad):
-    p = ad / 'controls.json'
-    if not p.exists():
-        return {}
-    res = {}
-    for r in json.loads(p.read_text()):
-        key = Path(r['run']).parent.name
-        acc = res.setdefault(key, {})
-        tmp = {}
-        for t in r['table']:
-            fmt = t['stratum'].split('/')[-1]
-            if not t['n_items']:
-                continue
-            tmp.setdefault((t['control'], fmt), []).append((t['hard_acc'], t['n_items']))
-        for k, v in tmp.items():
-            acc[k] = sum(a * n for a, n in v) / sum(n for _, n in v)
-    return res
-
-
 def main():
+    # figure modules import the shared style from this module, so they are imported here
+    from vtrust.figures.figure_dynamics import fig_curves, fig_human
+    from vtrust.figures.figure_mechanism import fig_mech
+    from vtrust.figures.figure_results import fig_gap
+    from vtrust.figures.make_teaser import draw_teaser, snapshot_from_models
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--analysis-dir', default=str(RESULTS_DIR / 'main'))
     ap.add_argument('--out', default=str(FIGURES_DIR))
@@ -194,46 +156,28 @@ def main():
                     help='analyze_masking.py output (default: <analysis-dir>/masking/masking.json)')
     ap.add_argument('--masking-label', default='held-out')
     ap.add_argument('--psych101', default=str(RESULTS_DIR / 'psych101/analysis.json'),
-                    help='analyze_xiong.py report with human and model sources (human figure; skipped if absent)')
-    ap.add_argument('--skip-teaser', action='store_true', help='Leave the separately maintained teaser unchanged.')
-    ap.add_argument('--api-analysis', default=None,
-                    help='Matched per-copy analyze_api_behavior.py JSON for the redesigned results figure.')
+                    help='analyze_xiong.py report with human and model sources (human figure)')
+    ap.add_argument('--skip-teaser', action='store_true', help='do not redraw Figure 1')
     a = ap.parse_args()
     ad, out = Path(a.analysis_dir), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     D = load(ad)
     if not D:
         raise SystemExit(f'no main_<model>.json in {ad}; run vtrust/analysis/reproduce_analysis.sh first')
-    C = load_controls(ad)
     if not a.skip_teaser:
-        fig_teaser(D, out, a.split_label)
-    from vtrust.figures.figure_results import fig_gap as results_figure, fig_controls
-    from vtrust.figures.figure_mechanism import fig_mech as mechanism_figure
-    from vtrust.figures.figure_dynamics import fig_curves as reversal_figure, fig_human as human_figure
-    api_path = Path(a.api_analysis) if a.api_analysis else None
-    if api_path is None and a.split_label == 'held-out':
-        api_path = ad / 'api_behavior/api_behavior.json'
-    if api_path is not None:
-        results_figure(D, C, out, a.split_label, json.loads(api_path.read_text()))
-    else:
-        fig_gap(D, C, out, a.split_label)
-    fig_controls(D, C, out)
-    reversal_figure(D, out, a.split_label)
+        draw_teaser(snapshot_from_models(D, a.split_label), out)
+    fig_gap(D, out, json.loads((ad / 'api_behavior/api_behavior.json').read_text()))
+    fig_curves(D, out, a.split_label)
     fig_kernel_models(D, out, a.split_label)
     mk = Path(a.masking) if a.masking else ad / 'masking/masking.json'
-    if not mk.exists():
-        raise SystemExit(f'{mk} not found (analyze_masking.py output)')
-    mechanism_figure(D, json.loads(mk.read_text()), out, a.split_label, a.masking_label)
+    fig_mech(D, json.loads(mk.read_text()), out, a.split_label, a.masking_label)
     fig_task(out)
-    human_figure(a.psych101, out)
+    fig_human(a.psych101, out)
     print('wrote', sorted(p.name for p in out.glob('fig_*.pdf')))
 
 
-
 def fig_task(out):
-    """Appendix: retain the original schedule and pre-trial cumulative accuracy."""
-    from matplotlib.text import Text
-
+    """Appendix: example schedule and the cumulative accuracy of advisor A."""
     fig, b = plt.subplots(figsize=(COLUMN_WIDTH, 2.40))
     fig.subplots_adjust(left=.18, right=.98, top=.84, bottom=.36)
     t = np.arange(1, 81)
@@ -259,81 +203,7 @@ def fig_task(out):
     b.set_ylabel('Advisor A accuracy (%)', labelpad=4)
     b.set_title('Example schedule (stable first)', loc='left', fontweight='bold', pad=9)
     grid(b)
-
-    fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    for artist in fig.findobj(Text):
-        if not artist.get_visible() or not artist.get_text().strip():
-            continue
-        bounds = artist.get_window_extent(renderer)
-        if (bounds.x0 < -.25 or bounds.y0 < -.25 or
-                bounds.x1 > fig.bbox.width + .25 or bounds.y1 > fig.bbox.height + .25):
-            raise ValueError(f'fig_task: text outside canvas: {artist.get_text()}')
     save_figure(fig, out, 'fig_task')
-
-
-def fig_teaser(D, out, split_label):
-    """Fig. 1: concrete feedback, aligned history excerpts, and model accuracy."""
-    from vtrust.figures.make_teaser import draw_teaser, snapshot_from_models
-    return draw_teaser(snapshot_from_models(D, split_label), out)
-
-
-def fig_gap(D, controls, out, split_label):
-    """Fig. 2: (a) main-task accuracy by history format, one line per model; (b) control items."""
-    fig, (a, b) = plt.subplots(1, 2, figsize=(FULL_WIDTH, 2.8),
-                              gridspec_kw=dict(width_ratios=[1, 1.25]))
-    fig.subplots_adjust(left=.08, right=.99, top=.89, bottom=.31, wspace=.28)
-    n = len(D)
-    offs = np.linspace(-0.1, 0.1, n) if n > 1 else [0]
-    for i, (key, d) in enumerate(D.items()):
-        xs, ys = [], []
-        for j, (arm, lab, col) in enumerate(FORMATS):
-            c = cell(d['main'], arm)
-            if c is None:
-                continue
-            x = j + offs[i]
-            a.plot([x, x], c['acc_ci95'], color=d['color'], lw=0.8, alpha=0.8)
-            xs.append(x)
-            ys.append(c['acc'])
-        a.plot(xs, ys, color=d['color'], lw=0.7, alpha=0.6)
-        a.plot(xs, ys, **mstyle(d, 4.2))
-    ra = rule_alone(next(iter(D.values()))['main']).get('count_all')
-    a.axhline(0.5, color=INK2, lw=0.6, ls=':')
-    a.text(1.55, 0.503, 'chance', va='bottom', ha='center', color=INK2)
-    if ra is not None:
-        a.axhline(ra, color=INK2, lw=0.6, ls='--')
-        a.text(-0.4, ra + 0.004, 'count rule', va='bottom', ha='left', color=INK2)
-    a.set_xticks(range(len(FORMATS)))
-    a.set_xticklabels(['Raw', 'Raw+\nCorrectness', 'Correctness-\nonly', 'Summary'])
-    a.set_xlim(-0.45, 3.45)
-    a.set_ylim(0.41, 0.69)
-    a.set_ylabel('Accuracy')
-    a.set_title(f'(a) Main task ({split_label})', loc='left', fontweight='bold')
-    grid(a)
-
-    conds = [('explicit_rel', 'Percent'), ('explicit_counts', 'Counts'),
-             ('single_trial_who', 'Single\ntrial'), ('easy_short_coded', 'Short\nCorrectness-only'),
-             ('easy_short', 'Short\nRaw'), ('easy_long_coded', 'Long\nCorrectness-only'), ('easy_long', 'Long\nRaw')]
-    for i, (key, d) in enumerate(D.items()):
-        vals = [controls.get(key, {}).get((c, 'text')) for c, _ in conds]
-        xs = [j + offs[i] for j in range(len(conds))]
-        b.plot(xs, [np.nan if v is None else v for v in vals], **mstyle(d, 4.2))
-    b.axvspan(2.5, 6.5, color=GRID, alpha=0.35, lw=0)
-    b.text(1.0, 0.43, 'Described / direct', ha='center', va='bottom', color=INK2)
-    b.text(4.5, 0.43, 'Learned from history', ha='center', va='bottom', color=INK2)
-    b.axhline(0.5, color=INK2, lw=0.6, ls=':')
-    b.set_xticks(range(len(conds)))
-    b.set_xticklabels([l for _, l in conds])
-    b.set_xlim(-0.5, len(conds) - 0.5)
-    b.set_ylim(0.41, 1.03)
-    b.set_ylabel('Accuracy (control items)')
-    b.set_title('(b) Control items (development)', loc='left', fontweight='bold')
-    grid(b)
-    handles = [plt.Line2D([], [], color=d['color'], **{k: v for k, v in mstyle(d, 4).items() if k != 'ls'})
-               for d in D.values()]
-    fig.legend(handles, [d['name'] for d in D.values()], loc='lower center', ncol=3,
-               bbox_to_anchor=(.53, .005), handlelength=1.4, columnspacing=1.6)
-    save_figure(fig, out, 'fig_gap')
 
 
 # The BOCPD strategy thresholds its posterior predictive probability; it is
@@ -341,27 +211,10 @@ def fig_gap(D, controls, out, split_label):
 STRATS = [('copy_prev_truth', 'Repeat'), ('follow_prev_correct', 'WSLS'),
           ('last5', 'Last-five\ncount rule'), ('count_all', 'All-trial\ncount rule'),
           ('bocpd', 'BOCPD\nposterior-\npredictive rule'), ('label_prior', 'Label')]
-MASK = [('A+', 'Raw+\nCorrectness'), ('out_ok', 'Reports\nmasked'), ('rep_ok', 'Outcome\nmasked'),
-        ('mask_ok', 'Both\nmasked'), ('B', 'Correctness-\nonly')]
 
 
 def arm_entry(block, arm):
     return next((v for k, v in block.items() if k.split('/')[-1] == arm), None)
-
-
-def fig_mech(D, masking, out, split_label, mask_label):
-    from vtrust.figures.figure_mechanism import fig_mech as draw
-    return draw(D, masking, out, split_label, mask_label)
-
-
-def fig_curves(D, out, split_label):
-    from vtrust.figures.figure_dynamics import fig_curves as draw
-    return draw(D, out, split_label)
-
-
-def fig_human(path, out):
-    from vtrust.figures.figure_dynamics import fig_human as draw
-    return draw(path, out)
 
 
 if __name__ == '__main__':

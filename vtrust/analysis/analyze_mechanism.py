@@ -299,7 +299,7 @@ def synthetic_paired(episodes, agent='delta', alpha=0.3, beta=8.0, w_copy=3.0, n
             raise ValueError(agent)
         lg = lg + noise * rng.standard_normal(T)
         per[eid] = [dict(t=i + 1, l=float(lg[i]), py=float(sigmoid(lg[i])), a_correct=int(o[i]),
-                         p_a=ep['trials'][i]['p_a'], phase=ep['trials'][i]['phase'], twinned=True, exact=True,
+                         p_a=ep['trials'][i]['p_a'], phase=ep['trials'][i]['phase'], twinned=True,
                          window_start=None, ep=ep, hazard=hazard, history_mode='full', scenario='na')
                     for i in range(T)]
     return per

@@ -1,8 +1,7 @@
 """Robustness episodes (Appendix I): IID Bernoulli correctness, unbalanced truth labels,
 irregular volatile dwell times (drawn uniformly from 6-16 trials; a final remainder shorter than 6 is
-merged into the previous dwell, which can then exceed 16). Held-out only; same schema as episodes_v1 (+twins)."""
+merged into the previous dwell, which can then exceed 16). Held-out only; same schema as episodes_v3 (+twins)."""
 import copy
-import hashlib
 import json
 import random
 import sys
@@ -81,8 +80,7 @@ def main(n=24, seed=20261112):
     (out / 'image_index.json').write_text(src.read_text())
     (out / 'protocol.json').write_text(json.dumps(dict(
         n=n, seed=seed, T=T, dwell='uniform int 6-16 in volatile phase; leftover <6 merged into previous dwell', correctness='IID Bernoulli(p_A)',
-        truth='IID uniform', reversals_per_episode=[len(r['reversals']) for r in rows],
-        sha256=hashlib.sha256((out / 'episodes.jsonl').read_bytes()).hexdigest()), indent=1))
+        truth='IID uniform', reversals_per_episode=[len(r['reversals']) for r in rows]), indent=1))
     print(len(rows) + len(twins), [len(r['reversals']) for r in rows])
 
 

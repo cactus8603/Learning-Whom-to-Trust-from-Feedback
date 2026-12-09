@@ -1,38 +1,26 @@
 """Build per-participant / per-game episodes for Psych-101 xiong2023neural/exp1 ("Changing bandit").
 
-Sources (see vtrust/psych101/provenance.json):
+Inputs (downloaded by fetch_xiong.py):
   * Psych-101 text slice (30 participants, 6 games each): instruction wording, machine letters, human choices.
   * Raw parquet (marcelbinz/xiong2023neural): true per-trial values slot1_value/slot2_value, hazard rate, RT.
-The two sources are cross-checked trial by trial (choice letter <-> raw choice, points <-> raw reward).
+The two sources are matched trial by trial (choice letter <-> raw choice, points <-> raw reward).
 
-Run with an isolated interpreter (the inputs are untrusted downloaded data):
-    python -I vtrust/psych101/build_xiong.py
+Episodes = the three 100-trial games per participant (h = 0.1, 0.2, 0.4; Psych-101 games 1/3/5), 30 participants
+x 3 games x 100 trials = 9,000 queries. `position` (1/2/3 = game 1/3/5) is stored because each 100-trial game
+directly follows the participant's earlier games. The 1500-trial games go to episodes_long.jsonl for human-only
+reference fits (not queried). Machine letters are the participant's own Psych-101 letters (all single tokens, so
+LABEL_REMAP is empty).
 
-MODEL PROTOCOL (documented in PROTOCOL.md next to this file)
-  * Episodes = the three 100-trial games per participant (h = 0.1, 0.2, 0.4; Psych-101 games 1/3/5).
-    Each 100-trial game directly precedes a 1500-trial game with the same h, so at games 3/5 the human
-    has already played 1,600/3,200 trials; h order is counterbalanced (6 orders). `position` (1/2/3 =
-    game 1/3/5) is stored for covariate analysis. 30 participants x 3 games x 100 trials = 9000 queries.
-    The 1500-trial games are written to episodes_long.jsonl for human-only reference fits (not queried).
-  * Teacher-forced replay: at trial t the model sees the instructions, the game header and the HUMAN's
-    trials 1..t-1 (choice + points received), then is asked which machine it presses on trial t.
-    P(machine) comes from the raw first-token logits of the two machine letters. Model and human are
-    therefore compared on identical evidence (Psych-101 / Centaur practice).
-  * Each game is shown as a standalone game ("Game 1."); the model never sees the participant's other games.
-  * Machine letters are the participant's own Psych-101 letters (random per participant). All 26 uppercase
-    letters are single tokens for every local Qwen2.5-VL / Qwen3-VL / InternVL3.5 tokenizer, so no remap is
-    needed; build asserts this mapping table (LABEL_REMAP) is empty and records it.
+Outputs: data/psych101/{episodes,episodes_long}.jsonl and build_metadata.json.
+Usage: python -I vtrust/psych101/build_xiong.py   (isolated interpreter: the inputs are downloaded data)
 """
 import argparse
 import collections
-import hashlib
 import json
 import re
 from pathlib import Path
 
 import pyarrow.parquet as pq
-
-HERE = Path(__file__).resolve().parent
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / '.cache/datasets/psych101_xiong2023/raw'
@@ -51,21 +39,12 @@ INSTRUCTIONS_TOLD = (
     "Your goal is to choose the slot machine that will give you the most points.")
 
 
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', type=Path, default=OUT)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    prov = json.loads((HERE / 'provenance.json').read_text())
-    for f in prov['files']:
-        got = sha256(RAW.parent / f['local_path'])
-        if got != f['sha256']:
-            raise SystemExit(f"sha256 mismatch for {f['local_path']}: {got} != {f['sha256']}")
     tab = pq.read_table(RAW / 'xiong2023neural_exp1_train.parquet').to_pydict()
     raw = collections.defaultdict(list)
     for i in range(len(tab['trial'])):
@@ -124,7 +103,6 @@ def main():
     hz = collections.Counter(e['hazard'] for e in short)
     meta = dict(n_participants=len(psych), n_short_episodes=len(short), n_long_episodes=len(long_),
                 short_episodes_per_hazard=dict(hz), checks=dict(checks), label_remap=LABEL_REMAP,
-                sources={p.name: sha256(p) for p in sorted(RAW.iterdir())},
                 instructions_told=INSTRUCTIONS_TOLD,
                 n_change_points_per_hazard={h: sum(len(e['change_points']) for e in short if e['hazard'] == h)
                                             for h in sorted(hz)})

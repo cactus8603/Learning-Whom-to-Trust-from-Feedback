@@ -23,8 +23,7 @@ row must carry it), otherwise the run refuses to append (use a new --output).
 --shard i/n splits episodes across processes/GPUs; --sharded spreads one model over all visible GPUs.
 
 Example:
-  CUDA_VISIBLE_DEVICES=0 python -m vtrust.psych101.run_xiong \
-     --model-dir .cache/models/Qwen3-VL-8B-Instruct/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b \
+  python -m vtrust.psych101.run_xiong --model-dir .cache/models/Qwen3-VL-8B-Instruct/<revision> \
      --model-id Qwen/Qwen3-VL-8B-Instruct --format text --output runs/qwen3vl8b/psy_text_hidden
   python -m vtrust.psych101.run_xiong --selftest      (CPU, fake backend)
 """
@@ -103,14 +102,14 @@ def read_rows(out_path):
 
 
 def check_fingerprint(fp, fp_path, rows):
-    """Refuse to append under a different fingerprint (or to legacy rows without one)."""
+    """Refuse to append under a different fingerprint (or to rows without a fingerprint file)."""
     if fp_path.exists():
         old = json.loads(fp_path.read_text())
         if old != fp:
             diff = {k: (old.get(k), fp.get(k)) for k in set(old) | set(fp) if old.get(k) != fp.get(k) and k != 'hash'}
             raise SystemExit(f'refusing to resume {fp_path.parent}: run fingerprint differs {diff}; use a new --output')
     elif rows:
-        raise SystemExit(f'refusing to resume {fp_path.parent}: rows exist but no fingerprint file (legacy run)')
+        raise SystemExit(f'refusing to resume {fp_path.parent}: rows exist but no fingerprint file; use a new --output')
     bad = sum(r.get('run_fingerprint') != fp['hash'] for r in rows)
     if bad:
         raise SystemExit(f'refusing to resume: {bad} rows carry a different run_fingerprint')

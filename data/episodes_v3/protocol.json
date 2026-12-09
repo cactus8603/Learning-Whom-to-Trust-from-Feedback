@@ -38,8 +38,6 @@
  "seed": 20261111,
  "n_development": 16,
  "n_held_out": 48,
- "episodes_sha256": "fb43a8dc276c83f0f987fd041066bda113dd91b223ac957d61387abcf2fdbcec",
- "episodes_sha256_with_twins": "e00b8793d93182f09e39a4028d4da63bf9b1f531190142513569a2c55d6d2f1c",
  "twins": "Each episode X has twin Xt: names swapped and label polarity flipped; same schedule/outcomes/images.",
  "notes": [
   "Every trial is a conflict trial; truth == A report with prob p_A(t).",

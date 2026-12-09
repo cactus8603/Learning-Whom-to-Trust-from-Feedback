@@ -1,15 +1,9 @@
 #!/bin/bash
-# Re-run the main analyses from model outputs (CPU only; no GPU, model or API calls).
-# Model outputs are not included in release v1: produce runs/<model>/<job> (all jobs in vtrust/jobs/jobs.jsonl, via
-# python -m vtrust.jobs.run_jobs) and runs_api/ (vtrust.runners.api_runner / api_batch) first. Also requires the
-# episode data (bash vtrust/jobs/setup_data.sh, or the episode files committed in this repository).
+# Main analyses from the model outputs in runs/ and runs_api/ (CPU only).
 # Step 0 selects the Summary window K* per model on the development runs (dev_sum_window5/10/20).
 #
 # Usage (from anywhere): bash vtrust/analysis/reproduce_analysis.sh [OUT_DIR]
-#   OUT_DIR defaults to results/main (relative to the repository root), the location later scripts
-#   (analyze_posthoc, analyze_final_checks, analyze_robust_summary, figures) read from.
-# Commands run from the repository root with relative paths, so the output files record relative run
-# paths only.
+#   OUT_DIR defaults to results/main, which the later analyses and the figures read.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 PY=${PY:-python}

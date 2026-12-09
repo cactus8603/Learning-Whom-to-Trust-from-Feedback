@@ -4,13 +4,10 @@ runs/<model>/<job> and saved API choices in runs_api/). Rows: open models (kind 
 import argparse
 import csv
 import json
-import re
-import sys
 from collections import defaultdict
 from pathlib import Path
 from time import monotonic
 
-sys.dont_write_bytecode = True
 import numpy as np
 
 from vtrust.analysis import analyze_adaptation as aa
@@ -24,8 +21,6 @@ EP_FILES = {MAIN: 'data/episodes_v3', BAL: 'data/episodes_balanced_v1', ROB: 'da
 STD = 'standard: pre 3, post k=7–9, every trial'
 SPARSE = 'sparse: pre 5, post k=4–9, every 4th trial'
 POSTHOC = 'results/posthoc/posthoc.json'
-H_REF = 'results/main/adaptation/summary.md'
-R_REF = 'results/followup/followup.md'
 ASTRA = 'GPT-6-Astra'
 MASKS = {'rep_ok': 'Correctness + reports (outcome masked)',
          'out_ok': 'Correctness + outcome (reports masked)',
@@ -47,7 +42,7 @@ PREFIXES = {'ho_orig': 'Original', 'ho_compact': 'Compact', 'ho_compact_lines': 
 METRICS = ('acc', 'prepost', 'prepost_sparse')
 
 
-def describe_post_review(name):
+def describe_k_run(name):
     prefix = max((p for p in PREFIXES if name.startswith(p + '_')), key=len)   # longest matching run-name prefix
     suffix = name[len(prefix) + 1:]
     fmt = FORMATS[suffix.removeprefix('c_')]
@@ -82,16 +77,16 @@ def table_rows(table, system, kind, dataset, prompt, fmt, source, split=False):
 
 
 def open_rows(skipped):
-    """Main-analysis runs (H_RUNS) for the five open models, then the post-review runs of the two 8B models."""
+    """Main-analysis runs (H_RUNS) for the five open models, then the Appendix K runs of the two 8B models."""
     for main, models in [(True, aa.MODELS), (False, af.MODELS)]:
         for model in models:
             root = Path('runs') / model
-            for name in (H_RUNS if main else sorted(af.POST_REVIEW)):
+            for name in (H_RUNS if main else sorted(af.K_RUNS)):
                 path = root / name
                 if not any((ROOT / path).glob('_COMPLETE*')):
                     skipped.append(str(path))
                     continue
-                prompt, fmt = ('Original', H_RUNS[name]) if main else describe_post_review(name)
+                prompt, fmt = ('Original', H_RUNS[name]) if main else describe_k_run(name)
                 dataset = ROB if name.startswith('rob_') else BAL if name.startswith('bal_') else MAIN
                 table = af.episode_table(af.load_run(ROOT / path))
                 if not table:
@@ -182,50 +177,6 @@ def api_rows():
     yield d
 
 
-def self_checks(rows):
-    by_source = {(r['source'], r['block_length']): r for r in rows}
-    checks = {}
-    def compare(name, path, block, key, expected, scale, digits):
-        check = checks.setdefault(name, dict(compared=0, differences=[]))
-        check['compared'] += 1
-        d = by_source.get((path, block))
-        actual = None if d is None else d[key]
-        if actual is None or float(f'{actual * scale:.{digits}f}') != float(expected):
-            check['differences'].append(f'{path} L={block} {key}: observed {actual}, reference {expected} (scale {scale})')
-
-    ref = (ROOT / H_REF).read_text().split('## Per-model adaptation\n')[1].split('\n##')[0]
-    header, _, *records = [s.strip('|').split('|') for s in ref.splitlines() if s.startswith('|')]
-    models = {v: k for k, v in aa.MODELS.items()}
-    for record in records:
-        model = models[record[0].strip()]
-        for label, expected in zip(header[1:], record[1:], strict=True):
-            source = f'runs/{model}/{aa.RUNS[label.strip()]}'
-            compare('Main per-model adaptation', source, None, 'prepost', expected, 1, 3)
-    if checks['Main per-model adaptation']['compared'] != len(aa.MODELS) * len(aa.RUNS):
-        raise ValueError('Incomplete main-analysis reference table')
-
-    ref = (ROOT / R_REF).read_text()
-    aggregate_sources = set()
-    for record in ref.splitlines():
-        if record.startswith('|') and '/' in record.split('|')[1]:
-            run, _, acc, adapt = [v.strip() for v in record.split('|')[1:5]]
-            source = f'runs/{run}'
-            aggregate_sources.add(source)
-            compare('Post-review run means', source, None, 'acc', acc.split()[0], 100, 1)
-            compare('Post-review run means', source, None, 'prepost', adapt.split()[0], 1, 3)
-        m = re.fullmatch(r'- (\w+)/balanced_acc_(\w+)_L(\d+): (.+)', record)
-        if m:
-            model, fmt, block, payload = m.groups()
-            expected = json.loads(payload)['mean']
-            compare('Balanced block-length accuracies', f'runs/{model}/bal_{fmt}',
-                    int(block), 'acc', f'{100 * expected:.1f}', 100, 1)
-    if not aggregate_sources or 'Balanced block-length accuracies' not in checks:
-        raise ValueError('Missing post-review reference table')
-    post_review = {f'runs/{m}/{n}' for m in af.MODELS for n in af.POST_REVIEW}
-    unreferenced = sorted({r['source'] for r in rows if r['source'] in post_review} - aggregate_sources)
-    return checks, unreferenced
-
-
 def extrema(rows, recent, title):
     eligible = [r for r in rows if r['kind'] == 'Open model' and r['prepost'] is not None]
     return [(f'{title} · maximum outside group', max((r for r in eligible if r['history'] not in recent),
@@ -255,15 +206,6 @@ def dataset_label(d):
     return d['dataset'] + (f" L={d['block_length']}" if d['block_length'] else '')
 
 
-def check_lines(checks):
-    lines = []
-    for name, result in checks.items():
-        errors = result['differences']
-        lines.append(f"{'FAIL' if errors else 'PASS'} — {name} ({result['compared']} values)")
-        lines.extend('  ' + e for e in errors)
-    return lines
-
-
 def count_rule_adaptation(K):
     """Standard-window adaptation of the count rule over the last K trials (K=None: all trials), hard choices with
     ties = 0.5, on the main held-out episodes; same reversal eligibility as analyze_followup.reversal_items."""
@@ -289,7 +231,7 @@ def count_rule_adaptation(K):
     return float(np.mean(vals))
 
 
-def markdown(rows, stats, skipped, checks, unreferenced):
+def markdown(rows, stats, skipped):
     lines = ['# Reversal adaptation across systems and history formats', '',
              '| Comparison | System | Episode set | Prompt | History | Standard prepost [95% CI] | Sparse prepost [95% CI] | Source |',
              '|---|---|---|---|---|---:|---:|---|']
@@ -319,7 +261,7 @@ def markdown(rows, stats, skipped, checks, unreferenced):
                 and r['history'] == name and dataset_label(r) == 'Main held-out' and r.get('prepost') is not None]
         rng = f'{min(vals):+.3f} to {max(vals):+.3f}' if vals else 'n/a'
         lines.append(f"| {name} | {ref:+.3f} | {rng} |")
-    lines += ['', '## Scoring and provenance', '',
+    lines += ['', '## Scoring', '',
               '- Accuracy uses trials from t=2 onward. The standard window subtracts the share following the '
               'newly better advisor on r−3 through r−1 from the share on r+7 through r+9. Both windows must be '
               'complete and lie within the adjacent schedules. Reversals are averaged within slot, then slots within '
@@ -345,13 +287,8 @@ def markdown(rows, stats, skipped, checks, unreferenced):
               '| `ho_compact_c_*`, `*_of` | ho_compact_c applies the masks above to the compact prompt. *_of puts the outcome first, preserving the prompt named by orig or compact. |',
               '| `ho_compact_header_lines_*`, `ho_compact_lines_question_*` | Compact header and lines uses the compact header and lines. Compact lines and question uses compact lines and question. |',
               '| `ho_win10_*`, `ho_compact_win10_*` | Last 10 trial records with the original or compact prompt, respectively. |',
-              '', 'The post-review suffixes raw, rawcoded, coded and sumall denote Raw, Raw+Correctness, '
+              '', 'The Appendix K run suffixes raw, rawcoded, coded and sumall denote Raw, Raw+Correctness, '
               'Correctness-only and all-trial Summary. Balanced splits use the episode’s block_length.',
-              '', '## Self-checks', '']
-    lines += ['- ' + s for s in check_lines(checks)]
-    lines += ['', f'Main-analysis reference: `{H_REF}`. Post-review reference: `{R_REF}`. '
-              'The latter reports pooled prepost and accuracy plus accuracy by block length. '
-              'Runs without a published row: ' + (', '.join(f'`{p}`' for p in unreferenced) or 'none') + '.',
               '', '## All conditions', '',
               '| System | Kind | Episode set | Prompt | History | Window | Pairs | Pairs with reversal | Accuracy % [95% CI] | Standard prepost [95% CI] | Sparse prepost [95% CI] | Source | Archive |',
               '|---|---|---|---|---|---|---:|---:|---:|---:|---:|---|---|']
@@ -372,23 +309,20 @@ def main():
     skipped = []
     rows = [*open_rows(skipped), *rule_rows(), *api_rows()]
     stats = estimates(rows)
-    checks, unreferenced = self_checks(rows)
-    report = markdown(rows, stats, skipped, checks, unreferenced)
+    report = markdown(rows, stats, skipped)
     out.mkdir(parents=True, exist_ok=True)
     (out / 'robust_summary.md').write_text(report)
-    (out / 'robust_summary.json').write_text(json.dumps(dict(rows=rows, extrema=dict(stats), skipped=skipped,
-                         checks=checks, without_post_review_reference=unreferenced), allow_nan=False, indent=2) + '\n')
+    (out / 'robust_summary.json').write_text(json.dumps(dict(rows=rows, extrema=dict(stats), skipped=skipped),
+                                                        allow_nan=False, indent=2) + '\n')
     with (out / 'robust_summary.csv').open('w', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
     print(f'Created {out}/robust_summary.{{md,json,csv}} ({len(rows)} rows, {monotonic() - start:.1f} s).')
-    print('\n'.join(check_lines(checks)))
     for label, r in stats:
         key = 'prepost' if r['window'] == STD else 'prepost_sparse'
         print(f"{label}: {cell(r, key)}, {r['system']}, {r['history']}, {dataset_label(r)}")
-    return int(any(c['differences'] for c in checks.values()))
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    main()

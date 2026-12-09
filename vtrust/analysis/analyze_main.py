@@ -9,15 +9,14 @@ An *arm* is ``<class>|<history_mode>|<present format>[|nohint]``, e.g. ``A|full|
 
 Units and cells
   * A *group* is (model@revision, dataset#sha256, split, readout). Datasets are identified by the SHA-256 of
-    their episodes.jsonl, so ``dev000`` of episodes_v1 and of episodes_v3 are never merged, and dev and
+    their episodes.jsonl, so episodes with the same id in different datasets are never merged, and dev and
     held-out episodes are never pooled. A *cell* is group x arm x domain slot ('pet' | 'scenario').
   * Every row carries a run fingerprint (model_id, model_revision, data hash, history_mode, history_format,
     pixels, hazard, readout, hint). A cell must contain exactly one fingerprint; mixing (e.g. 224 and 448
     pixels, two hazards, two coded formats) is refused. Conflicting duplicate rows are refused (formal) or
     averaged with a listing (partial); results never depend on input order.
   * Twins are averaged in *logit* space: the target-minus-other candidate logit difference
-    (``logit_diff`` or ``logit_a - logit_other``). Legacy pilot rows without logits fall back to
-    logit(clip(y, 1e-6)), which saturates at +-13.8; such cells are flagged "approx".
+    (``logit_diff`` or ``logit_a - logit_other``).
 
 Modes
   * formal (default): every expected episode of the split, every trial t=1..T, every domain slot of the
@@ -101,17 +100,15 @@ def sigmoid(x):
 
 
 def row_logit(r: dict):
-    """(target-minus-other logit, exact). Raw candidate logits when saved; else clipped y (approximate)."""
+    """Target-minus-other logit from the saved raw candidate logits."""
     v = r.get('logit_diff')
     if v is not None and np.isfinite(float(v)):
-        return float(v), True
+        return float(v)
     a = r.get('logit_a', r.get('logit_target'))
     o = r.get('logit_other')
     if a is not None and o is not None and np.isfinite(float(a)) and np.isfinite(float(o)):
-        return float(a) - float(o), True
-    if r.get('y') is None:
-        raise AnalysisError(f'row has neither logit fields nor y: {sorted(r)[:12]}')
-    return float(logit(r['y'])), False
+        return float(a) - float(o)
+    raise AnalysisError(f'row has no finite logit fields: {sorted(r)[:12]}')
 
 
 def split_twin(eid: str):
@@ -205,8 +202,7 @@ def _resolve_episode_path(metas: list, override: str | None, run: Path) -> Path:
         return p
     dirs = {(m.get('args') or {}).get('data_dir') for m in metas} - {None}
     if not dirs:
-        raise AnalysisError(f'{run}: run metadata has no data_dir and --episodes was not given '
-                            '(the episodes_v1 fallback was removed)')
+        raise AnalysisError(f'{run}: run metadata has no data_dir and --episodes was not given')
     if len(dirs) > 1:
         raise AnalysisError(f'{run}: run metadata names several data_dirs {sorted(dirs)}')
     d = dirs.pop()
@@ -234,18 +230,10 @@ def scenario_of(ep: dict, row: dict | None = None, key: str = 'scenario') -> str
 
 
 def slot_of(row: dict, ep: dict) -> str:
-    s = row.get('domain_slot')
-    if s:
-        if s == 'pet':
-            return 'pet'
-        # legacy datasets without a per-episode scenario: the single literal text domain is the scenario slot
-        return 'scenario' if s in ('scenario', ep.get('scenario')) or ep.get('scenario') is None else str(s)
-    d = row.get('domain')
-    if d == 'pet':
+    s = row.get('domain_slot') or row.get('domain')
+    if s == 'pet':
         return 'pet'
-    if ep.get('scenario') is None or d == ep.get('scenario'):
-        return 'scenario'      # legacy v1/v2 rows: the single text domain (color) is the scenario slot
-    return str(d)
+    return 'scenario' if s in ('scenario', ep.get('scenario')) else str(s)
 
 
 # ----------------------------------------------------------------------------- loading
@@ -278,7 +266,7 @@ def read_run(rd: Path, episodes_override=None) -> dict:
 
 
 def load_rows(run_dirs, episodes_override=None, strict=True):
-    """Return (rows, info). Rows gain private fields (_cell, _l, _exact, _fp, ...). Order independent."""
+    """Return (rows, info). Rows gain private fields (_cell, _l, _fp, ...). Order independent."""
     rows, info = [], {'runs': {}, 'bad_lines': [], 'restricted_runs': []}
     for rd in sorted({str(Path(r).resolve()) for r in run_dirs}):
         rd = Path(rd)
@@ -315,7 +303,7 @@ def load_rows(run_dirs, episodes_override=None, strict=True):
                             r['_pixels'], round(run['hazard'], 12), r['readout'], r.get('hint', True))
                 r['_group'] = (r['_model'], r['_data'], r['_split'], r['readout'])
                 r['_cell'] = r['_group'] + (r['_arm'], r['_slot'])
-                r['_l'], r['_exact'] = row_logit(r)
+                r['_l'] = row_logit(r)
                 rows.append(r)
                 run['n_rows'] += 1
         if run['restricted']:
@@ -342,7 +330,7 @@ def _fp_diff(fps):
 def pair_trials(rows, scenario_key='scenario', strict=True, report=None):
     """Twin-average aligned logits. Returns {cell: {base: [trial dicts sorted by t]}}.
 
-    cell = (model, data, split, readout, arm, slot). Trial dict: t, l (mean twin logit), py, exact,
+    cell = (model, data, split, readout, arm, slot). Trial dict: t, l (mean twin logit), py,
     a_correct, p_a, phase, window_start, ep, scenario, hazard, history_mode. ``report`` (dict) collects
     duplicates, conflicts, dropped un-twinned trials and missing keys. Formal mode (strict) raises
     AnalysisError on any fingerprint mix, conflicting duplicate, missing twin/trial/episode/slot.
@@ -364,7 +352,7 @@ def pair_trials(rows, scenario_key='scenario', strict=True, report=None):
     for cell in sorted(groups):
         per = defaultdict(list)
         for (base, t), tw in sorted(groups[cell].items()):
-            ls, exact, r0 = [], True, None
+            ls, r0 = [], None
             for twin in (False, True):
                 rs = tw.get(twin)
                 if not rs:
@@ -377,7 +365,6 @@ def pair_trials(rows, scenario_key='scenario', strict=True, report=None):
                         report['conflicts'].append(msg)
                         problems.append(msg)
                 ls.append(float(np.mean(vals)))
-                exact &= all(x['_exact'] for x in rs)
                 r0 = r0 or rs[0]
             if len(ls) < 2:
                 report['untwinned_dropped']['/'.join(cell)] += 1
@@ -391,7 +378,7 @@ def pair_trials(rows, scenario_key='scenario', strict=True, report=None):
             if any(int(x['a_correct']) != ac for rs in tw.values() for x in rs):
                 raise AnalysisError(f"a_correct mismatch for {'/'.join(cell)} {base} t={t}: wrong episode file?")
             l = float(np.mean(ls))
-            per[base].append(dict(t=t, l=l, py=float(sigmoid(l)), exact=exact, a_correct=ac,
+            per[base].append(dict(t=t, l=l, py=float(sigmoid(l)), a_correct=ac,
                                   p_a=float(tr['p_a']), phase=tr['phase'], twinned=True,
                                   window_start=r0.get('window_start'), ep=ep, hazard=r0['_hazard'],
                                   history_mode=r0.get('history_mode') or 'full',
@@ -496,7 +483,6 @@ def episode_metrics(trials):
                 fb_volatile=m(ph == 'volatile'), log_score=float(ls.mean()),
                 curve=curve.tolist(), auc10=float(np.nanmean(curve)) if np.isfinite(curve).any() else float('nan'),
                 n_trials=len(tr), twinned=float(np.mean([x.get('twinned', True) for x in tr])),
-                approx=float(np.mean([not x.get('exact', True) for x in tr])),
                 scenario=tr[0].get('scenario', 'na'))
 
 
@@ -872,7 +858,6 @@ def summarize_cells(paired, groups, n_boot, seed, strict):
                 with warnings.catch_warnings():
                     warnings.simplefilter('ignore', RuntimeWarning)
                     s['curve'] = np.nanmean(np.array([m['curve'] for m in per.values()], float), 0).round(4).tolist()
-                s['approx_frac'] = float(np.mean([m['approx'] for m in per.values()]))
                 res['/'.join(g + (arm, dom))] = s
     return res
 
@@ -987,7 +972,7 @@ def analyze(run_dirs, primary_c='sum_all', ref_format='text', tost_margin=0.02, 
     paired = pair_trials(rows, scenario_key, strict=strict, report=rep)
     info.update(duplicates=rep['duplicates'], conflicts=rep['conflicts'], missing=rep['missing'],
                 untwinned_dropped=rep['untwinned_dropped'],
-                approx_rows=int(sum(not r['_exact'] for r in rows)), n_rows=len(rows))
+                n_rows=len(rows))
     groups = sorted({c[:4] for c in paired})
     robust_groups = {c[:4] for c, per in paired.items() for tr in per.values()
                      if tr and tr[0]['ep'].get('generator') == 'robust_iid_irregular'}
@@ -1040,8 +1025,7 @@ def analyze(run_dirs, primary_c='sum_all', ref_format='text', tost_margin=0.02, 
                     is_primary = confirmatory and not is_robustness
                     gt.update(model=model, data=data, split=split, domain=dom, A=aa, C=arm, primary=is_primary,
                               robustness=is_robustness,
-                              role='primary' if is_primary else ('secondary' if is_robustness else 'exploratory'),
-                              approx=bool(any(m['approx'] > 0 for v in mm.values() for m in v.values())))
+                              role='primary' if is_primary else ('secondary' if is_robustness else 'exploratory'))
                     for k in ('log_score', 'auc10', 'fb_stable', 'fb_volatile'):
                         gk = paired_test({b: m[k] for b, m in mm[aa].items()},
                                          {b: m[k] for b, m in mm[arm].items()}, min(n_boot, 2000), seed)
@@ -1176,22 +1160,20 @@ def to_markdown(res):
             L.append(f"- {len(res['info']['bad_lines'])} unparsable lines skipped")
         L.append('')
     L += ['## Episode-level metrics (twin-averaged in logit space, t >= 2)', '',
-          '"all" = equal-weight mean of the pet and scenario slots. approx = share of trials whose logit was '
-          'reconstructed from clipped y (legacy rows; saturates at +-13.8).', '',
-          '| model | data | split | arm | slot | n ep | acc [95% CI] | FB stable | FB volatile | log score | AUC10 | approx |',
-          '|---|---|---|---|---|---|---|---|---|---|---|---|']
+          '"all" = equal-weight mean of the pet and scenario slots.', '',
+          '| model | data | split | arm | slot | n ep | acc [95% CI] | FB stable | FB volatile | log score | AUC10 |',
+          '|---|---|---|---|---|---|---|---|---|---|---|']
     for k, s in res['cells'].items():
         model, data, split, ro, arm, dom = k.split('/')
         L.append(f"| {model} | {data} | {split} | {arm} | {dom} | {s['n_episodes']} | {_f(s['acc'])} {_ci(s['acc_ci95'])} | "
-                 f"{_f(s['fb_stable'])} | {_f(s['fb_volatile'])} | {_f(s['log_score'])} | {_f(s['auc10'])} | "
-                 f"{_f(s['approx_frac'], 2)}{' (approx)' if s['approx_frac'] > 0 else ''} |")
+                 f"{_f(s['fb_stable'])} | {_f(s['fb_volatile'])} | {_f(s['log_score'])} | {_f(s['auc10'])} |")
     L += ['', '## Gap: acc(C) - acc(A), paired by episode', '',
           '| model | split | slot | C arm | A arm | n | gap [95% CI] | Wilcoxon p | Holm p | role |',
           '|---|---|---|---|---|---|---|---|---|---|']
     for g in res['gaps']:
         L.append(f"| {g['model']} | {g['split']} | {g['domain']} | {g['C']} | {g['A']} | {g['n']} | "
                  f"{_f(g['mean'])} {_ci(g['ci95'])} | {_p(g['p_wilcoxon'])} | {_p(g.get('p_holm'))} | "
-                 f"{g['role']}{' (approx)' if g.get('approx') else ''} |")
+                 f"{g['role']} |")
     fam = res['families'].get('primary')
     if fam:
         L += ['', f"Primary family ({fam['test']}, {fam['correction']}, alpha={fam['alpha']}): "
@@ -1260,7 +1242,7 @@ def to_markdown(res):
                  f"{_f(q['mass_mean'])} | {_f(q['mass_min'])} | {_f(q['frac_mass_lt_05'])} | {_f(q['greedy_follow_rate'])} |")
     info = res['info']
     L += ['', f"Rule-window mismatches (recomputed vs logged window_start): {info['rule_window_mismatches']}; "
-          f"identical duplicate rows merged: {info['duplicates']}; legacy y-only rows (approx logits): {info['approx_rows']}."]
+          f"identical duplicate rows merged: {info['duplicates']}."]
     if res['notes']:
         L += ['', '### Notes', ''] + [f'- {n}' for n in sorted(set(res['notes']))]
     return '\n'.join(L) + '\n'

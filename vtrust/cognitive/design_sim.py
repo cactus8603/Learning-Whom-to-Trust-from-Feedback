@@ -1,8 +1,8 @@
 """Normative design simulation (no VLM): when does adaptive (BOCPD) integration beat the best fixed window?
 IID Bernoulli outcomes; schedule = stable phase (len S, p_high) + volatile phase (dwell D, alternating)."""
-import json, sys
+import json
 import numpy as np
-from vtrust.paths import RUNS_DIR
+from vtrust.paths import RESULTS_DIR
 from vtrust.task.controller import bocpd
 
 def schedule(p, S, V, D, order):
@@ -45,5 +45,5 @@ if __name__ == '__main__':
     for p in (0.85, 0.8, 0.75, 0.7, 0.65):
         for S, V, D in ((40, 40, 10), (60, 60, 10), (60, 60, 15), (80, 40, 10)):
             r = run(p, S, V, D); out.append(r); print(json.dumps(r), flush=True)
-    RUNS_DIR.mkdir(exist_ok=True)
-    json.dump(out, open(RUNS_DIR / 'design_sim.json', 'w'), indent=1)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    json.dump(out, open(RESULTS_DIR / 'design_sim.json', 'w'), indent=1)

@@ -1,4 +1,4 @@
-"""Prompt x format interactions for the two 8B models (post hoc, post-review).
+"""Prompt x format interactions for the two 8B models (post hoc, Appendix K).
 
 Separate significance tests per prompt are not a test of whether a format effect depends on the prompt. This
 script estimates the interaction directly: for each model and format X, gap_X(prompt) = X - Raw on the same

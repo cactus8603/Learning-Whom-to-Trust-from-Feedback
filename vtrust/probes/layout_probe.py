@@ -1,4 +1,4 @@
-"""Post-review history-layout probes (compact-record masking and outcome-first records; added 2026-12-06).
+"""History-layout probes for Appendix K (compact-record masking and outcome-first records).
 
 Builds on paraphrase_probe.py (wording 'orig', 'compact' or a compact mix such as compact_lines) and adds history
 formats:
@@ -17,7 +17,7 @@ formats:
 
 In raw_of the most recent answer word in each line is the second-listed report, not the outcome, which
 separates "copy the last answer word" from "repeat the previous outcome" (listing order is random per trial).
-The frozen runner is not modified: this wrapper replaces run_volatile.history and calls run_volatile.main().
+This wrapper replaces run_volatile.history and calls run_volatile.main().
 
 Usage: python -m vtrust.probes.layout_probe --wording WORDING <run_volatile.py args> --history-format <fmt> --formats text
        python -m vtrust.probes.layout_probe --wording compact --show

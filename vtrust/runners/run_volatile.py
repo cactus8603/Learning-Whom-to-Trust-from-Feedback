@@ -238,7 +238,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--model-dir', type=Path, required=True)
     ap.add_argument('--model-id', required=True)
-    ap.add_argument('--data-dir', type=Path, default=DATA_DIR / 'episodes_v1')
+    ap.add_argument('--data-dir', type=Path, default=DATA_DIR / 'episodes_v3')
     ap.add_argument('--split', choices=('development', 'held_out'), required=True)
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--shard', default='0/1')

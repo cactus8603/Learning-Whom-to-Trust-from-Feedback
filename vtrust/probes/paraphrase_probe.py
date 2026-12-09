@@ -1,9 +1,8 @@
 """Exploratory robustness check: re-run the main task with reworded prompts (text reports, choice readout).
 
-The frozen runner (run_volatile.py) is not modified. This wrapper replaces its prompt-building functions
-(header, history, summary, and the text of Renderer.choice) with one of two alternative wordings, then calls
-run_volatile.main() unchanged. Episodes, names, answer words, list order and readout are identical; only the
-wording and line layout change.
+This wrapper replaces the prompt-building functions of run_volatile.py (header, history, summary, and the text of
+Renderer.choice) with one of two alternative wordings, then calls run_volatile.main(). Episodes, names, answer
+words, list order and readout are the same; only the wording and line layout change.
 
   orig    : the runner's own prompts (baseline on the same machine).
   reworded: reworded sentences, same layout (one sentence per trial).
@@ -80,8 +79,7 @@ def make(w):
         return (f'Correct counts so far ({n} {Us}): {names[0][0]}={names[0][1]}, {names[1][0]}={names[1][1]}.\n')
 
     def history(ep, domain, t, start=1, marker=None, as_summary=False, fmt='raw'):
-        # Truncated windows (start > 1) added 2026-12-07 for the post-review last-10-trial runs; full histories
-        # (start == 1) render exactly as before.
+        # start > 1: truncated window (last-10-trial runs, Appendix K)
         assert marker is None, 'paraphrase probe does not support change-point markers'
         S = SCENARIOS[domain]
         U, Us = S['unit'], plural(S['unit'])

@@ -1,8 +1,8 @@
 """Cover-story scenarios. Every scenario is the same abstract task: two named sources give conflicting
 binary reports; the truth is revealed afterwards. Only wording, answer words and icons change.
 
-The 'color' and 'pet' templates reproduce the original (v1/v2) prompts word for word.
-All answer words are single tokens in the Qwen2.5-VL / Qwen3-VL / InternVL3.5 tokenizers (checked 2026-11-12).
+The 'color' and 'pet' templates reproduce the original prompts word for word.
+All answer words are single tokens in the Qwen2.5-VL / Qwen3-VL / InternVL3.5 tokenizers.
 """
 from PIL import Image, ImageDraw
 

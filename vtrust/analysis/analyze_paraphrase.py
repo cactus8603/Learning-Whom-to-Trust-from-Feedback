@@ -25,9 +25,8 @@ from pathlib import Path
 from vtrust.paths import RESULTS_DIR, RUNS_DIR, module_env
 
 RUN_ROOT = RUNS_DIR
-NAMES = {'qwen3vl8b': 'Qwen3-VL-8B', 'internvl8b': 'InternVL3.5-8B', 'gemma3_12b': 'Gemma-3-12B',
-         'qwen3vl32b': 'Qwen3-VL-32B', 'internvl38b': 'InternVL3.5-38B', 'gemma3_27b': 'Gemma-3-27B',
-         'qwen25vl72b': 'Qwen2.5-VL-72B'}
+NAMES = {'qwen3vl8b': 'Qwen3-VL-8B', 'internvl8b': 'InternVL3.5-8B', 'qwen3vl32b': 'Qwen3-VL-32B',
+         'internvl38b': 'InternVL3.5-38B', 'gemma3_27b': 'Gemma-3-27B'}
 FORMATS = ('raw', 'raw_coded', 'coded', 'sum_all')
 ORIG = {'raw': 'dev_full_text', 'raw_coded': 'dev_full_rawcoded', 'coded': 'dev_full_coded', 'sum_all': 'dev_sum_all'}
 ARMS = {'raw': 'A|full|text', 'raw_coded': 'A+|full|text', 'coded': 'B|full|text', 'sum_all': 'C|sum_all|text'}

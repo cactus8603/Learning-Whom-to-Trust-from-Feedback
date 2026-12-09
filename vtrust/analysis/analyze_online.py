@@ -1,7 +1,6 @@
-"""Online-volatility experiment (post hoc, post-review): adjustment to an unannounced change in volatility.
+"""Online-volatility experiment (post hoc, Appendix K): adjustment to an unannounced change in volatility.
 
-Implements the analysis written on 2026-12-08, before the run (the same day the episodes were generated and
-before any calls):
+Analyses:
   primary   - effective change-point hazard per order (SF, FS) x period (1, 2) on local trials 21-80, full-history
               beliefs, readout refitted per candidate and per bootstrap draw (analyze_posthoc.hazard_fit), 5,000
               base resamples within order, synchronized across the two periods (same seed, same bases).

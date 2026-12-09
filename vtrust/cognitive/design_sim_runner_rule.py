@@ -2,9 +2,9 @@
 on the actual v3 episodes (stratified) and on robust v3 (IID), fixed h=1/15 and dev-selectable K.
 Ties (equal counts) score 0.5. Per-episode accuracies with bootstrap CIs over episodes.
 Also reports sum_oracle semantics: segment starts at the last reversal <= t-1 (one-trial-delayed knowledge)."""
-import json, sys
+import json
 import numpy as np
-from vtrust.paths import DATA_DIR, RUNS_DIR
+from vtrust.paths import DATA_DIR, RESULTS_DIR
 from vtrust.task.controller import history_window
 
 RULES = ['sum_all', 'sum_window:5', 'sum_window:10', 'sum_window:20', 'sum_cp', 'sum_oracle']
@@ -47,7 +47,7 @@ if __name__ == '__main__':
     res = {'v3_dev': summarize(DATA_DIR / 'episodes_v3/episodes.jsonl', 'development'),
            'v3_heldout': summarize(DATA_DIR / 'episodes_v3/episodes.jsonl', 'held_out'),
            'robust_v3': summarize(DATA_DIR / 'episodes_robust_v3/episodes.jsonl')}
-    RUNS_DIR.mkdir(exist_ok=True)
-    json.dump(res, open(RUNS_DIR / 'design_sim_runner_rule.json', 'w'), indent=1)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    json.dump(res, open(RESULTS_DIR / 'design_sim_runner_rule.json', 'w'), indent=1)
     for k, v in res.items():
         print(k, {r: (d['mean'], d['ci']) for r, d in v.items()})

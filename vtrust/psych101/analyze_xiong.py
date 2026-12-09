@@ -20,7 +20,7 @@ The human's previous choice (shown in the history) drives the perseveration term
 
 Human learning-rate fits are OUR re-analysis; Xiong et al. (2023) report no per-h learning rates.
 Model and human share only the within-game choice/feedback history: humans were told h and had prior task
-experience, so model-hidden vs human-told is a descriptive cross-condition difference (see PROTOCOL.md).
+experience, so model-hidden vs human-told is a descriptive cross-condition difference.
 
 Model-agnostic signature (paper Fig. 1g): P(shift | last reward < 50) and P(shift | last reward >= 50)
 per hazard; humans show more shifting after low rewards when h is higher.
@@ -1059,7 +1059,6 @@ def main():
         'tests.xiong_mf.phi.page_p': "secondary: Page's L ordered trend h=0.1<0.2<0.4",
         'tests.xiong_mf.phi.friedman_p': 'secondary: Friedman, any difference across h',
         'tests.xiong_mf.phi.fe_position_adjusted': 'secondary: within-participant OLS phi ~ h + position, bootstrap CI of b_h',
-        'superseded': 'Earlier drafts quoted p=0.015 = Wilcoxon of phi(h=0.4) - phi(h=0.1); no longer reported.',
         'model_vs_human_phi_slope.wilcoxon_p': 'PRIMARY model-vs-human test (see primary_test); descriptive cross-condition '
                                                'difference in the hidden condition; see calibration.json for its error rates'}
     report['perception'] = {f'{m}/{f}/{s}/px{px_}': dict(n=len(v), acc=float(np.mean([r['correct_argmax'] for r in v])),

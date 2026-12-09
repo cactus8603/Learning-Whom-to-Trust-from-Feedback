@@ -2,13 +2,13 @@
 
 Prompts are rendered by run_volatile.Renderer exactly as for the open models. The choice is the answer word in
 the generated text (no logits): y = 1 if the answer is advisor A's report, 0 if B's, None if invalid.
-Writes one JSON line per call (resume-safe) with token usage, so cost can be measured on a pilot first.
+Writes one JSON line per call (resume-safe) with token usage. --max-calls caps the number of new calls.
 
 Credential: read from --key-file (never printed or written). Providers: openai (Responses API), anthropic (SDK).
 
-Usage (pilot, 2 episode pairs x 3 formats x 4 trials = 48 calls):
-  python -m vtrust.runners.api_runner --provider openai --model gpt-6-astra --key-file KEY \
-      --episodes hel000 hel024 --trials 20 40 60 80 --out runs_api/pilot_gpt6astra.jsonl
+Usage (main GPT-6-Astra run, 24 episode pairs x 3 formats x 20 trials x 2 copies = 2,880 calls):
+  python -m vtrust.runners.api_runner --provider openai --model gpt-6-astra --key-file openai.key --effort low \
+      --episodes hel0{00..23} --trials $(seq 4 4 80) --max-calls 2880 --out runs_api/main_gpt6astra.jsonl
 """
 import argparse
 import json
@@ -37,7 +37,7 @@ def window_for(ep, t, mode):
 
 def call_openai(model, text, key, effort, max_out, cache_key=None):
     payload = dict(model=model, store=False, input=text, max_output_tokens=max_out, reasoning=dict(effort=effort))
-    if cache_key:   # routing hint for prompt caching only; does not change the prompt (online-volatility runs, 2026-12-08)
+    if cache_key:   # routing hint for prompt caching only; does not change the prompt (online-volatility runs)
         payload['prompt_cache_key'] = cache_key
     req = urllib.request.Request('https://api.openai.com/v1/responses', data=json.dumps(payload).encode(),
                                  headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'},

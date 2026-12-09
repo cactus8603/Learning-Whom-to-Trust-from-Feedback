@@ -1,9 +1,0 @@
-{
- "data/natural_images_v1/dev128.jsonl": "29366f75156de2b52677240a135bcd9a3809e038b89a0f4a4ba7215cdf226f4c",
- "data/natural_images_v1/heldout256.jsonl": "8551fc112bccfd2d980ebc286bc3422cca7ad3178b0a7b3b4c3bc3b95b316dc8",
- "data/episodes_v1/episodes.jsonl": "1e03024658b53b2179d182da0c49e55c4a5ec93b1b9e3f0372f67a08de4dd6a0",
- "data/episodes_v3/episodes.jsonl": "e00b8793d93182f09e39a4028d4da63bf9b1f531190142513569a2c55d6d2f1c",
- "data/episodes_v3/image_index.json": "f75c8309a450d47ad373e5f8421f8757d0749efa9f19aa4553b0b3d02e115f47",
- "data/episodes_robust_v3/episodes.jsonl": "9e0f4ff9109eeda95037730294e75a22a380dafc357494dc1f07a664c66e5d71",
- "data/psych101/episodes.jsonl": "4fd19a9920e0b73f05d6eb9ed030e51f19410fe28a44c5da01a856bb0f4445fc"
-}

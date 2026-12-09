@@ -1,8 +1,7 @@
 """Positive controls (described accuracy/counts, easy histories, perception, binding and chart reading): twin-processed hard accuracy per control with explicit item keys.
 
-Every control row gives y = P(target) where target is the correct answer, plus (new runs) the raw
-candidate logits; the target-minus-other logit (``logit_diff`` or ``logit_a``/``logit_target`` minus
-``logit_other``) is used when present, otherwise logit(clip(y)) and the stratum is flagged "approx".
+Every control row gives y = P(target) where target is the correct answer, plus the raw candidate logits;
+the target-minus-other logit (``logit_diff`` or ``logit_a``/``logit_target`` minus ``logit_other``) is used.
 
 Item keys (one item = one question; the twin of an item shares the key):
   perception        (domain, label, image key)                          no twins
@@ -120,7 +119,7 @@ def item_of(r, eps, diag):
     if miss:
         diag.add_missing(c, miss)
         return None
-    if c == 'perception':   # legacy rows without 'key': every row is its own image item
+    if c == 'perception':   # every perception row is its own image item
         return c, r['domain'], (r['domain'], r['label'], r.get('key') or r.get('image_id') or f"row{r.get('_idx')}"), False
     base, twin = split_twin(r['episode_id'])
     t = int(r['t'])
@@ -160,36 +159,34 @@ def summarize_run(run, episodes=None, chart_gate=0.8, explicit_gate=0.8):
     eps = _ep_lookup(run, episodes)
     for i, r in enumerate(rows):
         r['_idx'] = i
-    items = defaultdict(lambda: defaultdict(list))      # (control, stratum, key) -> twin -> [(l, exact, row)]
+    items = defaultdict(lambda: defaultdict(list))      # (control, stratum, key) -> twin -> [(l, row)]
     for r in rows:
         it = item_of(r, eps, diag)
         if it is None:
             continue
         c, stratum, key, twin = it
         try:
-            l, exact = row_logit(r)
+            l = row_logit(r)
         except AnalysisError as e:
             diag.other.append(f'{c}: {e}')
             continue
-        items[(c, stratum, key)][twin].append((l, exact, r))
-    per = defaultdict(lambda: dict(credit=[], p=[], approx=0, untwinned=0, conflicts=0, n_rows=0, keys=set()))
+        items[(c, stratum, key)][twin].append((l, r))
+    per = defaultdict(lambda: dict(credit=[], p=[], untwinned=0, conflicts=0, n_rows=0, keys=set()))
     for (c, stratum, key), tw in sorted(items.items(), key=lambda kv: str(kv[0])):
         s = per[(c, stratum)]
-        ls, exact = [], True
+        ls = []
         for twin, recs in tw.items():
             vals = [x[0] for x in recs]
             s['n_rows'] += len(recs)
             if max(vals) - min(vals) > 1e-6:
                 s['conflicts'] += 1
             ls.append(float(np.mean(vals)))
-            exact &= all(x[1] for x in recs)
         if c != 'perception' and len(ls) < 2:
             s['untwinned'] += 1
             continue
         l = float(np.mean(ls))
         s['credit'].append(1.0 if l > 0 else (0.0 if l < 0 else 0.5))
         s['p'].append(float(1 / (1 + np.exp(-l))))
-        s['approx'] += int(not exact)
         s['keys'].add(key)
     table = []
     for (c, stratum), s in sorted(per.items()):
@@ -197,8 +194,7 @@ def summarize_run(run, episodes=None, chart_gate=0.8, explicit_gate=0.8):
         table.append(dict(control=c, stratum=stratum, n_items=n, n_rows=s['n_rows'],
                           hard_acc=float(np.mean(s['credit'])) if n else float('nan'),
                           mean_p_twin=float(np.mean(s['p'])) if n else float('nan'),
-                          untwinned_items=s['untwinned'], conflicting_items=s['conflicts'],
-                          approx_items=s['approx']))
+                          untwinned_items=s['untwinned'], conflicting_items=s['conflicts']))
     # pooled per control
     pooled = {}
     for c in sorted({t['control'] for t in table}):
@@ -248,11 +244,11 @@ def to_markdown(results):
          'mean P is shown for reference only.', '']
     for res in results:
         L += [f"## {Path(res['run']).name} ({res['n_rows']} rows)", '',
-              '| control | stratum | items | hard acc | mean P (twin) | un-twinned | conflicts | approx |',
-              '|---|---|---|---|---|---|---|---|']
+              '| control | stratum | items | hard acc | mean P (twin) | un-twinned | conflicts |',
+              '|---|---|---|---|---|---|---|']
         for t in res['table']:
             L.append(f"| {t['control']} | {t['stratum']} | {t['n_items']} | {t['hard_acc']:.3f} | {t['mean_p_twin']:.3f} | "
-                     f"{t['untwinned_items']} | {t['conflicting_items']} | {t['approx_items']} |")
+                     f"{t['untwinned_items']} | {t['conflicting_items']} |")
         L += ['', '| gate | threshold | hard acc | status |', '|---|---|---|---|']
         for g in ('chart_read', 'explicit_rel'):
             v = res['gates'][g]

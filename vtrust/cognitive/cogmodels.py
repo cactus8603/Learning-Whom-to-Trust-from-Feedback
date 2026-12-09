@@ -56,7 +56,7 @@ M2 convention: the update after outcome t uses the alpha of ``phase[t]``.
 CLI
 ---
     python -m vtrust.cognitive.cogmodels fit --input results.jsonl --output fits.json [--jobs 8]
-    python -m vtrust.cognitive.cogmodels recover --output runs/param_recovery.json
+    python -m vtrust.cognitive.cogmodels recover --output results/param_recovery.json
 """
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import digamma, expit, gammaln, logit, logsumexp
 
-from vtrust.paths import RUNS_DIR
+from vtrust.paths import RESULTS_DIR
 
 EPS = 1e-6
 DATA_KEYS = ("a_correct", "phase", "p_a", "y")
@@ -868,7 +868,7 @@ def fit_file(input_path: str, models: Sequence[str] = DEFAULT_MODELS, group_by: 
             comparison[g].update(
                 n_rows=len(idx),
                 n_independent_episodes=len(_episode_groups([eps[i] for i in idx], episode_group_by)),
-                unit="row (descriptive only); n_episodes is the legacy row count, not independent episodes")
+                unit="row (descriptive only); n_episodes counts rows, not independent episodes")
     elr = {g: summarize_calibrated_elr([eps[i] for i in idx], episode_group_by) for g, idx in groups.items()}
     pooled_out: dict = {}
     if pooled:
@@ -921,7 +921,7 @@ def main(argv=None):
     f.add_argument("--no-cv", action="store_true", help="skip leave-one-episode-out CV")
     f.add_argument("--cv-restarts", type=int, default=3)
     r = sub.add_parser("recover", help="parameter/model recovery for M1/M2/M3")
-    r.add_argument("--output", default=str(RUNS_DIR / "param_recovery.json"))
+    r.add_argument("--output", default=str(RESULTS_DIR / "param_recovery.json"))
     r.add_argument("--n", type=int, default=60)
     r.add_argument("--noise", type=float, default=0.3)
     r.add_argument("--seed", type=int, default=0)

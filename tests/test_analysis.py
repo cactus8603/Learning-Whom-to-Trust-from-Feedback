@@ -7,7 +7,6 @@ behaviour.
 """
 import json
 import os
-import sys
 
 import numpy as np
 import pytest
@@ -19,7 +18,6 @@ from vtrust.paths import DATA_DIR
 from vtrust.task.controller import history_window
 
 V3 = os.path.join(DATA_DIR, 'episodes_v3', 'episodes.jsonl')
-V1 = os.path.join(DATA_DIR, 'episodes_v1', 'episodes.jsonl')
 ROB = os.path.join(DATA_DIR, 'episodes_robust_v3', 'episodes.jsonl')
 NB = 200
 
@@ -65,7 +63,7 @@ def write_run(tmp_path, name, epdir, logit_fn, mode='full', fmt='text', bias=1.5
     """Fake run. Original twin logit = L + bias, twin = L - bias (bias cancels on averaging).
 
     logit_fn(ep, slot) -> 80 task logits; keep(ep, tr, slot, twin) -> bool drops rows when False.
-    fields='logits' writes logit_a/logit_other/logit_diff (+ y); fields='y' writes y only (legacy pilot).
+    fields='logits' writes logit_a/logit_other/logit_diff (+ y); fields='y' writes y only.
     """
     d = tmp_path / name
     d.mkdir()
@@ -238,41 +236,26 @@ def test_rule_alone_matches_counts(episodes):
 def test_raw_logits_recover_task_logit(tmp_path, bias):
     epd = make_eps(tmp_path, HO6[:1])
     L3 = lambda ep, slot: np.full(80, 3.0)  # noqa: E731
-    # failing example: only clipped y saved -> twin average is biased toward 0.5 and flagged approx
-    rl = write_run(tmp_path, 'legacy', epd, L3, bias=bias, fields='y', slots=('pet',))
-    rows, _ = am.load_rows([rl])
-    p = am.pair_trials(rows)
-    tr = next(iter(next(iter(p.values())).values()))
-    assert not tr[5]['exact']
-    if bias == 15.0:
-        assert tr[5]['py'] == pytest.approx(0.7125, abs=1e-3)      # the biased value
-    assert tr[5]['py'] < 0.9
-    # with raw candidate logits the task logit is recovered exactly
+    # with raw candidate logits the task logit is recovered exactly, even when y saturates
     rx = write_run(tmp_path, 'exact', epd, L3, bias=bias, fields='logits', slots=('pet',))
     rows, _ = am.load_rows([rx])
     p = am.pair_trials(rows)
     tr = next(iter(next(iter(p.values())).values()))
-    assert all(x['exact'] for x in tr)
     assert tr[5]['l'] == pytest.approx(3.0, abs=1e-9) and tr[5]['py'] == pytest.approx(0.9526, abs=1e-4)
 
 
 def test_logit_fields_priority():
-    assert am.row_logit(dict(logit_diff=40.0, y=1.0)) == (40.0, True)
-    assert am.row_logit(dict(logit_a=12.0, logit_other=-20.0, y=1.0)) == (32.0, True)
-    l, exact = am.row_logit(dict(y=1.0))
-    assert not exact and l == pytest.approx(np.log((1 - 1e-6) / 1e-6))
+    assert am.row_logit(dict(logit_diff=40.0, y=1.0)) == 40.0
+    assert am.row_logit(dict(logit_a=12.0, logit_other=-20.0, y=1.0)) == 32.0
+    with pytest.raises(am.AnalysisError, match='logit'):
+        am.row_logit(dict(y=1.0))
 
 
-def test_legacy_cells_flagged_approx(tmp_path):
+def test_rows_without_logits_refused(tmp_path):
     epd = make_eps(tmp_path, HO6)
     ra = write_run(tmp_path, 'A', epd, noise_logits, fields='y')
-    rc = write_run(tmp_path, 'C', epd, sum_all_logits, mode='sum_all')
-    res = am.analyze([ra, rc], n_boot=NB)
-    a = [v for k, v in res['cells'].items() if k.endswith('A|full|text/all')][0]
-    c = [v for k, v in res['cells'].items() if k.endswith('C|sum_all|text/all')][0]
-    assert a['approx_frac'] == 1.0 and c['approx_frac'] == 0.0
-    assert all(g['approx'] for g in res['gaps'])
-    assert '(approx)' in am.to_markdown(res)
+    with pytest.raises(am.AnalysisError, match='logit'):
+        am.load_rows([ra])
 
 
 # ----------------------------------------------------------------------------- completeness
@@ -382,25 +365,31 @@ def test_conflicting_duplicates_refused(tmp_path):
     am.analyze([ra, str(d)], n_boot=NB, partial=True)
 
 
-def test_dataset_identity_v1_v3_never_merged(tmp_path):
-    """Regression: v1 and v3 'dev000' were put into one episode unit. Now separate groups by data hash."""
-    e1 = make_eps(tmp_path, ['dev000', 'dev001'], src=V1, name='v1')
+def test_datasets_with_same_episode_ids_never_merged(tmp_path):
+    """Regression: two datasets with the same 'dev000' were put into one episode unit. Now separate groups by data hash."""
     e3 = make_eps(tmp_path, ['dev000', 'dev001'], src=V3, name='v3')
+    e1 = tmp_path / 'swapped'
+    e1.mkdir()
+    with open(e1 / 'episodes.jsonl', 'w') as f:      # same ids, different names -> different file hash
+        for line in open(e3 / 'episodes.jsonl'):
+            e = json.loads(line)
+            e['a_name'], e['b_name'] = e['b_name'], e['a_name']
+            f.write(json.dumps(e) + '\n')
     r1 = write_run(tmp_path, 'r1', e1, noise_logits, slots=('pet',))
     r3 = write_run(tmp_path, 'r3', e3, noise_logits, slots=('pet',))
     rows, _ = am.load_rows([r1, r3])
     p = am.pair_trials(rows)
     assert len(p) == 2
     datas = sorted(c[1] for c in p)
-    assert datas[0] != datas[1] and datas[0].startswith('v1#') and datas[1].startswith('v3#')
+    assert datas[0] != datas[1] and datas[0].startswith('swapped#') and datas[1].startswith('v3#')
     for per in p.values():
         assert all(len(tr) == 80 for tr in per.values())       # no doubled t
 
 
-def test_no_episodes_v1_fallback(tmp_path):
+def test_no_default_dataset(tmp_path):
     epd = make_eps(tmp_path, HO6)
     r = write_run(tmp_path, 'nometa', epd, noise_logits, meta=False)
-    with pytest.raises(am.AnalysisError, match='fallback'):
+    with pytest.raises(am.AnalysisError, match='no data_dir'):
         am.load_rows([r])
     rows, _ = am.load_rows([r], episodes_override=str(epd))
     assert rows
@@ -791,7 +780,8 @@ def test_controls_gate_uses_twin_processed_hard_accuracy(tmp_path):
             rows.append(dict(control='chart_read', episode_id=f'dev00{i}{tw}', t=20, trial_asked=3,
                              y=0.7, logit_diff=float(am.logit(0.7))))
             rows.append(dict(control='explicit_rel', episode_id=f'dev00{i}{tw}', t=20, domain='color', format='text',
-                             y=0.95 if i < 7 else 0.2, target='Ken'))
+                             y=0.95 if i < 7 else 0.2, logit_diff=float(am.logit(0.95 if i < 7 else 0.2)),
+                             target='Ken'))
     res = ac.summarize_run(_write_controls(tmp_path, rows))
     assert res['gates']['chart_read']['status'] == 'pass' and res['gates']['chart_read']['hard_acc'] == 1.0
     ex = res['gates']['explicit_rel']
@@ -807,12 +797,11 @@ def test_controls_single_trial_who_and_coded_controls(tmp_path):
                 rows.append(dict(control=c, episode_id=f'dev00{i}{tw}', t=40, domain='weather', format='text',
                                  y=float(am.sigmoid(ld)), logit_a=ld + 1, logit_other=1.0, target='Ken'))
     rows.append(dict(control='single_trial_who', episode_id='dev009', t=40, domain='weather', format='text', y=0.9,
-                     target='Ken'))
+                     logit_diff=float(am.logit(0.9)), target='Ken'))
     res = ac.summarize_run(_write_controls(tmp_path, rows))
     tab = {(t['control'], t['stratum']): t for t in res['table']}
     s = tab[('single_trial_who', 'weather/text')]
     assert s['hard_acc'] == pytest.approx(0.75) and s['n_items'] == 4 and s['untwinned_items'] == 1
-    assert s['approx_items'] == 0
     assert tab[('easy_short_coded', 'weather/text')]['hard_acc'] == 1.0
     assert tab[('easy_long_coded', 'weather/text')]['n_items'] == 4
     bad = _write_controls(tmp_path, [dict(control='single_trial_who', episode_id='dev000', t=40, domain='weather',
@@ -820,11 +809,8 @@ def test_controls_single_trial_who_and_coded_controls(tmp_path):
     assert "'target'" in ' '.join(ac.summarize_run(bad)['diagnostics'])
 
 
-def test_legacy_literal_domain_slot_maps_to_scenario():
-    ep_v1 = am.load_episodes(V1)['dev000']
+def test_slot_of():
     ep_v3 = am.load_episodes(V3)['dev000']
-    assert am.slot_of(dict(domain='color', domain_slot='color'), ep_v1) == 'scenario'     # legacy pilot rows
-    assert am.slot_of(dict(domain='color'), ep_v1) == 'scenario'
     assert am.slot_of(dict(domain='pet', domain_slot='pet'), ep_v3) == 'pet'
     assert am.slot_of(dict(domain=ep_v3['scenario'], domain_slot='scenario'), ep_v3) == 'scenario'
     other = 'news' if ep_v3['scenario'] != 'news' else 'stock'

@@ -10,8 +10,7 @@ that history's layout and length and masks parts of each past-trial line with '-
 
 mask_ok carries exactly the correctness-coded information at (nearly) the raw-plus-correctness length, so
 mask_ok vs coded tests length/layout, and the 2x2 (reports shown/masked x outcome shown/masked) tests which labels
-hurt. Header, current-trial lines and question are the runner's own. The frozen runner is not modified: this
-wrapper replaces run_volatile.history and registers the new history formats, then calls run_volatile.main().
+hurt. Header, current-trial lines and question are the runner's own. This wrapper replaces run_volatile.history and registers the new history formats, then calls run_volatile.main().
 
 Usage: python -m vtrust.probes.masking_probe <run_volatile.py arguments> --history-format rep_ok|out_ok|mask_ok --formats text
        python -m vtrust.probes.masking_probe --show     (prints example lines, no model needed)

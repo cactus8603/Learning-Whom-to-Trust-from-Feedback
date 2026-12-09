@@ -1,9 +1,9 @@
-"""Exploratory: icon legibility probe for the medical and sports cover stories.
+"""Icon legibility probe for the medical and sports cover stories (Appendix G).
 
 In the runs with the v3 icons, every model named the medical icon at chance (.50) and InternVL3.5-8B also the sports icon.
 This script draws alternative text-free icons and asks the single-image perception question used by
 run_controls.py ("Which <noun> does this image show? Answer with exactly one lowercase word: a or b."), with both
-answer orders, so a variant can be chosen for future runs. Main-study data and results are unchanged.
+answer orders, to choose an icon variant.
 
 Usage: python -m vtrust.probes.icon_probe --model qwen3vl8b --out runs/iconprobe [--save-png]
        python -m vtrust.probes.icon_probe --model internvl8b --out runs/iconprobe

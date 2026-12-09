@@ -1,16 +1,11 @@
-"""Exploratory (post hoc): phase-specific integration kernels and a human-like reference learner.
+"""Phase-specific integration kernels (Appendix F) and the Bayesian volatility learner reference.
 
 (1) For each model and history format, the integration kernel (analyze_mechanism.kernel_design; K lags) is fitted
-    separately on trials of the stable and of the volatile phase, and the volatile/stable ratio of the summed lag
-    1-3 weight is estimated with a paired episode bootstrap.
-    Validation: this statistic does NOT detect volatility-dependent learning on these 80-trial
-    episodes. A constant-rate delta agent gives about 0.96, and the Behrens et al. (2007) Bayesian volatility
-    learner, whose implied learning rate is higher in the volatile phase (.100 vs .115), gives 0.84-0.90. The
-    calibrated effective learning rate (cogmodels) does not detect it either (+0.002 [-0.010, 0.014], 16 episodes).
-    Do not interpret model ratios as (absence of) volatility adaptation; the output is kept for transparency only.
-(2) --reference: the Behrens-style Bayesian volatility learner (cogmodels.volatile_belief), run on the raw outcomes
-    of the development, held-out and robustness episodes (no VLM): accuracy (t >= 2) and the mean implied learning
-    rate per phase. This is the human-like reference reported in the paper.
+    separately on stable- and volatile-phase trials; the volatile/stable ratio of the summed lag 1-3 weight gets a
+    paired episode bootstrap. A constant-rate delta agent (null_delta_agent) is run on the same episodes. On 80-trial
+    episodes this ratio does not detect volatility-dependent learning (Appendix F).
+(2) --reference: the Bayesian volatility learner (cogmodels.volatile_belief) on the raw outcomes of the development,
+    held-out and robustness episodes (no VLM): accuracy (t >= 2) and the mean implied learning rate per phase.
 
 Usage: python -m vtrust.analysis.analyze_volatility RUN_DIR [...] [--out results/volatility.json] [--K 8] [--n-boot 1000]
        python -m vtrust.analysis.analyze_volatility --reference [--out results/behrens_reference.json]

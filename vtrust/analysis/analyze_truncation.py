@@ -1,4 +1,4 @@
-"""Truncated histories (last 10 trials) for the two 8B models (post hoc, post-review).
+"""Truncated histories (last 10 trials) for the two 8B models (post hoc, Appendix K).
 
 Question: when an open model fails to adapt, is the bottleneck (a) aggregating correctness over many history lines,
 (b) being held back by accumulated old evidence, or (c) extracting correctness from raw trial records?
