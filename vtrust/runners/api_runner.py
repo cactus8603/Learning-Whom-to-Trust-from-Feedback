@@ -86,7 +86,7 @@ def main():
     ap.add_argument('--max-output-tokens', type=int, default=4000)
     ap.add_argument('--max-calls', type=int, default=200, help='hard stop (cost guard)')
     ap.add_argument('--effort', default=None,
-                    help='fixed reasoning effort (openai); default: the lowest effort the API accepts')
+                    help='fixed reasoning effort; default: the lowest effort the API accepts (openai), low (anthropic)')
     ap.add_argument('--wording', default='orig',
                     help='prompt wording as in paraphrase_probe.py (orig, reworded, compact or a mix such as compact_lines); default orig')
     ap.add_argument('--out', type=Path, required=True)
@@ -116,7 +116,7 @@ def main():
                 raise SystemExit(f"Refusing to resume: {a.out} has wording {r.get('wording', 'orig')!r}, not {a.wording!r}")
             if r.get('model') != a.model:
                 raise SystemExit(f"Refusing to resume: {a.out} has model {r.get('model')!r}, not {a.model!r}")
-            allowed = {'low'} if a.provider == 'anthropic' else {a.effort} if a.effort else set(EFFORTS)
+            allowed = {a.effort or 'low'} if a.provider == 'anthropic' else {a.effort} if a.effort else set(EFFORTS)
             if r.get('effort') not in allowed:
                 raise SystemExit(f"Refusing to resume: {a.out} has effort {r.get('effort')!r}, not one of {sorted(allowed)}")
             done.add((r['episode_id'], r['t'], r['condition']))
@@ -143,7 +143,7 @@ def main():
                         print(f'input-token cap reached ({used_in} used)'); return   # len/3 over-estimates tokens
                     t0 = time.time()
                     if client is not None:
-                        effort = 'low'
+                        effort = a.effort or 'low'
                         ans, usage, status, served = call_anthropic(client, a.model, text, effort, a.max_output_tokens)
                     for eff in ([] if client is not None else [effort] if effort else EFFORTS):
                         try:

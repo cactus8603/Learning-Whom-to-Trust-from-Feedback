@@ -1,10 +1,10 @@
 """Robustness episodes (Appendix I): IID Bernoulli correctness, unbalanced truth labels,
 irregular volatile dwell times (drawn uniformly from 6-16 trials; a final remainder shorter than 6 is
 merged into the previous dwell, which can then exceed 16). Held-out only; same schema as episodes_v3 (+twins)."""
+import argparse
 import copy
 import json
 import random
-import sys
 from pathlib import Path
 
 from vtrust.episodes.generate_episodes import NAMES, load_pools
@@ -53,8 +53,10 @@ def episode(eid, order, rng, pool):
 
 
 def main(n=24, seed=20261112):
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else DATA_DIR / 'episodes_robust_v3'
-    out.mkdir(exist_ok=True)
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--out', type=Path, default=DATA_DIR / 'episodes_robust_v3')
+    out = ap.parse_args().out
+    out.mkdir(parents=True, exist_ok=True)
     pools = load_pools()
     rows = []
     for i in range(n):

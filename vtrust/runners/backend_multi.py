@@ -21,7 +21,7 @@ class ShardedVLM(mb.FrozenVLM):
         import os
         if max_gib_per_gpu is None and os.environ.get('VT_MAX_GIB'):
             max_gib_per_gpu = float(os.environ['VT_MAX_GIB'])
-        def free_gib(i):   # currently free memory (respects other users' processes), minus headroom
+        def free_gib(i):   # currently free memory (respects processes already using the GPU), minus headroom
             free, total = torch.cuda.mem_get_info(i)
             return max(1, int(min(free - 2.5 * 2**30, 0.9 * total) / 2**30))
         max_memory = {i: (f'{max_gib_per_gpu}GiB' if max_gib_per_gpu else f'{free_gib(i)}GiB')

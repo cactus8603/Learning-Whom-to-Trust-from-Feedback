@@ -8,6 +8,10 @@ episode contrasts with bootstrap CIs, the 2x2 (reports shown/masked x outcome sh
 correctness statement) main effects and interaction, and the integration-kernel copy weight and the
 copy-previous-outcome kappa per arm (analyze_mechanism.py).
 
+The development jobs in vtrust/jobs/jobs.jsonl cover the original-prompt runs (dev_full_text, dev_full_rawcoded,
+dev_full_coded, dev_sum_all) and the masked runs (mask_*) for the two 8B models only, so --split dev reports other
+models only if such runs are present. With --partial, an arm without twin-complete trials is skipped (with a note).
+
 Usage: python -m vtrust.analysis.analyze_masking [--split dev|ho] [--out-dir results/masking_<split>] [--partial]
 """
 import argparse
@@ -77,6 +81,11 @@ def main():
         paired = am.pair_trials(rows, strict=not a.partial)
         group = sorted({c[:4] for c in paired})
         assert len(group) == 1, group      # one model x dataset x split x readout
+        if a.partial:   # an arm without twin-complete trials would empty the common mask: skip it
+            present = {c[4] for c in paired if c[:4] == group[0]}
+            for k in [k for k in D if ARM[k] not in present]:
+                print(f'{name}: skipping arm {LABELS[k]} (no twin-complete trials)', file=sys.stderr)
+                del D[k]
         arms = [ARM[k] for k in D]
         per = am.arm_metrics(paired, group[0], arms, 'all', strict=not a.partial)
         acc = {k: {b: v['acc'] for b, v in per[ARM[k]].items()} for k in D}

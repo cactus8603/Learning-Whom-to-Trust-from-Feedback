@@ -182,7 +182,7 @@ class FrozenVLM:
             raise RuntimeError('Expose exactly one idle GPU with CUDA_VISIBLE_DEVICES.')
         free, total = torch.cuda.mem_get_info()
         if free < 16*1024**3:
-            raise RuntimeError('Leave occupied GPUs alone; selected card needs16GiB free.')
+            raise RuntimeError('Use idle GPUs only; the selected GPU needs 16 GiB free.')
         torch.manual_seed(20261111)
         self.processor = load_processor(model_dir, preprocessing)
         self.model = AutoModelForImageTextToText.from_pretrained(
@@ -194,7 +194,7 @@ class FrozenVLM:
         tied = head.weight.data_ptr() == self.model.get_input_embeddings().weight.data_ptr()
         device = head.weight.device
         # Stage the fp32 copy on the CPU and free an untied bf16 head first, so the peak is
-        # weights + one fp32 head (lets an 8B model + fp32 head fit next to other users' processes).
+        # weights + one fp32 head (lets an 8B model + fp32 head fit next to processes already using the GPU).
         with torch.no_grad():
             weight32 = head.weight.detach().to('cpu', torch.float32)
             bias32 = None if head.bias is None else head.bias.detach().to('cpu', torch.float32)

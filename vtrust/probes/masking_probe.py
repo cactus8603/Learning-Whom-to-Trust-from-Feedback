@@ -3,10 +3,10 @@
 The raw-plus-correctness history recovers only part of the gap to the correctness-coded history. This probe keeps
 that history's layout and length and masks parts of each past-trial line with '---':
 
-  raw_coded (existing arm): Day 3: Ken said dog; Sam said cat. Outcome: dog. (Ken was correct; Sam was wrong.)
-  rep_ok :                  Day 3: Ken said dog; Sam said cat. Outcome: ---. (Ken was correct; Sam was wrong.)
-  out_ok :                  Day 3: Ken said ---; Sam said ---. Outcome: dog. (Ken was correct; Sam was wrong.)
-  mask_ok:                  Day 3: Ken said ---; Sam said ---. Outcome: ---. (Ken was correct; Sam was wrong.)
+  raw_coded (existing arm): Trial 1: Ken reports dog; Sam reports cat. True animal: dog. (Ken was correct; Sam was wrong.)
+  rep_ok :                  Trial 1: Ken reports dog; Sam reports cat. True animal: ---. (Ken was correct; Sam was wrong.)
+  out_ok :                  Trial 1: Ken reports ---; Sam reports ---. True animal: dog. (Ken was correct; Sam was wrong.)
+  mask_ok:                  Trial 1: Ken reports ---; Sam reports ---. True animal: ---. (Ken was correct; Sam was wrong.)
 
 mask_ok carries exactly the correctness-coded information at (nearly) the raw-plus-correctness length, so
 mask_ok vs coded tests length/layout, and the 2x2 (reports shown/masked x outcome shown/masked) tests which labels
@@ -69,11 +69,17 @@ def show():
 
 
 if __name__ == '__main__':
+    if {'-h', '--help'} & set(sys.argv[1:]):
+        print(__doc__)
+        sys.exit()
     if '--show' in sys.argv:
         show()
         sys.exit()
     a = sys.argv[1:]
-    assert a[a.index('--formats') + 1] == 'text' and a[a.index('--history-format') + 1] in VARIANTS, \
-        'masking probe: --formats text and --history-format rep_ok|out_ok|mask_ok'
+
+    def value(flag):
+        return a[a.index(flag) + 1] if flag in a[:-1] else None
+    if value('--formats') != 'text' or value('--history-format') not in VARIANTS:
+        sys.exit('masking probe: --formats text and --history-format rep_ok|out_ok|mask_ok')
     install()
     rv.main()

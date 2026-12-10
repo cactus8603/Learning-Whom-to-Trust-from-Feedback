@@ -51,6 +51,10 @@ def main():
     ap.add_argument('--state', type=Path, required=True)
     ap.add_argument('--out', type=Path)
     a = ap.parse_args()
+    if a.action == 'submit' and not (a.episodes and a.trials):
+        ap.error('submit requires --episodes and --trials')
+    if a.action == 'collect' and a.out is None:
+        ap.error('collect requires --out')
     import anthropic
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request

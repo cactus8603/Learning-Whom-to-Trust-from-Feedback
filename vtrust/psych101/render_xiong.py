@@ -20,7 +20,7 @@ Perception controls:
 Hazard variants: told = original Psych-101 wording; hidden = the hazard-rate clauses removed.
 
 CLI (CPU only; writes results/psych101/examples/ and token counts):
-    python -m vtrust.psych101.render_xiong --examples
+    python -m vtrust.psych101.render_xiong [--model-dir DIR] [--episode p00_g5]
 """
 import argparse
 import hashlib
@@ -260,8 +260,7 @@ def flat_text(rendered):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--examples', action='store_true')
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--model-dir', type=Path,
                     default=ROOT / '.cache/models/Qwen3-VL-8B-Instruct/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b')
     ap.add_argument('--episode', default='p00_g5')

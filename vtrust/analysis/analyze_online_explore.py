@@ -5,6 +5,7 @@ excluded. Bootstrap over bases within order (10,000). Reference: Bayesian volati
 
   python -m vtrust.analysis.analyze_online_explore
 """
+import argparse
 import json
 from collections import defaultdict
 
@@ -44,4 +45,5 @@ def main():
 
 
 if __name__ == '__main__':
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     main()

@@ -36,8 +36,9 @@ def parse(w):
         return w, w, w
     style, _, rest = w.partition('_')
     parts = rest.split('_')
-    assert style in STYLES and len(set(parts)) == len(parts) and all(x in PARTS for x in parts) and \
-        parts == sorted(parts, key=PARTS.index), w
+    if not (style in STYLES and len(set(parts)) == len(parts) and all(x in PARTS for x in parts) and
+            parts == sorted(parts, key=PARTS.index)):
+        raise ValueError(f'unknown wording: {w}')
     return tuple(style if x in parts else 'orig' for x in PARTS)
 
 
@@ -179,20 +180,26 @@ def split_argv(argv):
             show = True
         elif a != '--':
             rest.append(a)
-    assert w is not None, '--wording is required'
+    if w is None:
+        sys.exit('--wording is required')
     parse(w)
     return w, show, rest
 
 
 if __name__ == '__main__':
+    if {'-h', '--help'} & set(sys.argv[1:]):
+        print(__doc__)
+        sys.exit()
     w, show_only, rest = split_argv(sys.argv[1:])
     if show_only:
         show(w)
         sys.exit()
     sys.argv = [sys.argv[0]] + rest
-    assert '--formats' in rest and rest[rest.index('--formats') + 1] == 'text' and \
-        (len(rest) == rest.index('--formats') + 2 or rest[rest.index('--formats') + 2].startswith('--')), \
-        'paraphrase probe: --formats text only'
+    i = rest.index('--formats') if '--formats' in rest else -1
+    if not (0 <= i < len(rest) - 1 and rest[i + 1] == 'text' and (len(rest) == i + 2 or rest[i + 2].startswith('--'))):
+        sys.exit('paraphrase probe: --formats text only')
+    if '--output' not in rest:
+        sys.exit('paraphrase probe: --output is required')
     install(w)
     out = Path(rest[rest.index('--output') + 1])
     out.mkdir(parents=True, exist_ok=True)

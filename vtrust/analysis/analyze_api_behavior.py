@@ -7,7 +7,8 @@ episodes hel000-hel023 and their counterbalanced copies) with per-copy choices (
 as the API answers.
 
 Per agent x history format:
-  * accuracy (per-copy choices, averaged within episode pair, then over pairs; 95% bootstrap CI over pairs)
+  * accuracy (valid per-copy choices of both copies pooled within episode pair, then averaged over pairs;
+    95% bootstrap CI over pairs)
   * accuracy by phase; separately, accuracy and hard-choice follow-better in the volatile phase
     on the first 1-3, middle 4-7, and last 8-10 trials after a genuine reversal (offsets 0-2, 3-6, 7-9)
   * agreement (%, Cohen's kappa) with strategies: repeat the previous outcome, win-stay/lose-shift on advisors
@@ -227,7 +228,7 @@ def main():
         windows='first 1-3 / middle 4-7 / last 8-10 trials = offsets 0-2 / 3-6 / 7-9',
         accuracy='hard choice agrees with realized outcome (a_correct)',
         follow_better='hard choice follows scheduled better advisor (p_a > 0.5); p_a = 0.5 excluded',
-        aggregation='per-copy scores averaged within episode pair, then equal weight over pairs',
+        aggregation='valid per-copy choices of both copies pooled within episode pair, then equal weight over pairs',
         uncertainty='95% percentile bootstrap CI over episode pairs; 10000 resamples, seed 0'))
     for k in RULES:
         acc = collections.defaultdict(list)

@@ -21,7 +21,7 @@ from vtrust.task.scenarios import ICON_VERSION, SCENARIOS, icon, plural
 
 DOMAINS = {k: v['labels'] for k, v in SCENARIOS.items()}
 NOUN = {k: v['noun'] for k, v in SCENARIOS.items()}
-HISTORY_FORMATS = ('raw', 'coded', 'raw_coded')   # raw_coded = A+: raw records plus the correctness statement
+HISTORY_FORMATS = ('raw', 'coded', 'raw_coded')   # raw_coded = Raw+Correctness: raw records plus the correctness statement
 
 
 def resolve_domain(domain, ep):
@@ -49,7 +49,7 @@ def history(ep, domain, t, start=1, marker=None, as_summary=False, fmt='raw'):
     """History of trials start..t-1.
     fmt='raw'  : who reported what + the revealed outcome (the model must work out who was correct).
     fmt='coded': only who was correct / wrong on each trial (no labels, no outcome).
-    fmt='raw_coded' (A+): the raw record followed by who was correct (both kinds of information)."""
+    fmt='raw_coded' (Raw+Correctness): the raw record followed by who was correct (both kinds of information)."""
     S = SCENARIOS[domain]
     U, Us = S['unit'], plural(S['unit'])
     if as_summary:
@@ -252,7 +252,8 @@ def main():
     ap.add_argument('--max-episodes', type=int)
     ap.add_argument('--trials', type=int, nargs='+', help='subset of trial indices (debug)')
     ap.add_argument('--sharded', action='store_true', help='shard weights over all visible GPUs')
-    ap.add_argument('--history-mode', default='full', help='full | window:K | cp_hard | cp_soft')
+    ap.add_argument('--history-mode', default='full', help='full | window:K | cp_hard | cp_soft | oracle (true last reversal, diagnostic); '
+                    'count-summary variants: sum_all | sum_cp | sum_window:K | sum_oracle')
     ap.add_argument('--hazard', type=float, default=1 / 15)
     ap.add_argument('--no-hint', action='store_true', help='omit the "accuracy may change" sentence')
     args = ap.parse_args()

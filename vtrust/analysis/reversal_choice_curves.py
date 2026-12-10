@@ -3,7 +3,7 @@ Bayesian volatility learner, overall and split by reversal direction, with episo
 Same pairing and trial masks as analyze_main (twin-averaged logits). No new model runs.
 Usage: python -m vtrust.analysis.reversal_choice_curves [--out results/main/reversal_choice_curves.json]
 """
-import json, sys
+import argparse, json, sys
 from pathlib import Path
 import numpy as np
 from vtrust.analysis import analyze_main as am
@@ -67,7 +67,9 @@ def per_episode(paired, g, arm, hard):
 
 
 def main():
-    out_path = Path(sys.argv[sys.argv.index('--out') + 1]) if '--out' in sys.argv else RESULTS_DIR / 'main/reversal_choice_curves.json'
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--out', type=Path, default=RESULTS_DIR / 'main/reversal_choice_curves.json')
+    out_path = ap.parse_args().out
     res = {'models': {}, 'mean': {}}
     allm = {}
     for m in MODELS:

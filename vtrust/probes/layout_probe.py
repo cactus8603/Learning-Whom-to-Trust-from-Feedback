@@ -104,12 +104,18 @@ def show(w):
 
 
 if __name__ == '__main__':
+    if {'-h', '--help'} & set(sys.argv[1:]):
+        print(__doc__)
+        sys.exit()
     w, show_only, rest = pp.split_argv(sys.argv[1:])
     if show_only:
         show(w)
         sys.exit()
     sys.argv = [sys.argv[0]] + rest
-    assert '--formats' in rest and rest[rest.index('--formats') + 1] == 'text', 'layout probe: --formats text only'
+    if '--formats' not in rest or rest[rest.index('--formats') + 1:rest.index('--formats') + 2] != ['text']:
+        sys.exit('layout probe: --formats text only')
+    if '--output' not in rest:
+        sys.exit('layout probe: --output is required')
     install(w)
     out = Path(rest[rest.index('--output') + 1])
     out.mkdir(parents=True, exist_ok=True)

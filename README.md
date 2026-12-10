@@ -32,16 +32,18 @@ python -m vtrust.jobs.download_models --models qwen3vl8b internvl8b gemma3_27b q
 
 **Open models.** The launcher runs every job in `vtrust/jobs/jobs.jsonl` on the given GPUs, writes
 `runs/<model>/<job>`, skips finished jobs and resumes interrupted ones. Each job uses one GPU; if one card cannot hold
-the 32B/38B weights (67/77 GB), run those with `--models qwen3vl32b internvl38b --gpus-per-job 2`.
+the 27B/32B/38B weights (about 55/67/77 GB in bfloat16), run those with
+`--models gemma3_27b qwen3vl32b internvl38b --gpus-per-job 2`.
 `python -m vtrust.jobs.run_jobs --gpus 0 1`
 
-**Icon selection (Appendix G).** Naming probe and image-report controls on development episodes, for both 8B models:
+**Icon selection (Appendix G).** Naming probe and image-report controls on development episodes, for both 8B models
+(the single-GPU backend requires exactly one visible GPU, hence `CUDA_VISIBLE_DEVICES=0`):
 
 ```bash
 mdir() { python -c "import json,sys; m=json.load(open('vtrust/jobs/models.json'))[sys.argv[1]]; print('.cache/models/'+m['id'].split('/')[1]+'/'+m['revision'])" $1; }
-python -m vtrust.probes.icon_probe --model qwen3vl8b  --out runs/iconprobe
-python -m vtrust.probes.icon_probe --model internvl8b --out runs/iconprobe
-python -m vtrust.probes.icon_probe_controls --medical plus_minus --sports faces -- \
+CUDA_VISIBLE_DEVICES=0 python -m vtrust.probes.icon_probe --model qwen3vl8b  --out runs/iconprobe
+CUDA_VISIBLE_DEVICES=0 python -m vtrust.probes.icon_probe --model internvl8b --out runs/iconprobe
+CUDA_VISIBLE_DEVICES=0 python -m vtrust.probes.icon_probe_controls --medical plus_minus --sports faces -- \
     --model-dir $(mdir qwen3vl8b) --model-id Qwen/Qwen3-VL-8B-Instruct --pixels 224 \
     --output runs/qwen3vl8b/icon_plus_minus_faces --data-dir data/episodes_v3 --domains medical sports \
     --formats image --controls explicit_rel easy_short easy_short_coded easy_long_coded
@@ -78,7 +80,8 @@ online runs add `--data data/episodes_balanced_v1/episodes.jsonl` or `data/episo
 
 ## Run analyses
 
-CPU only; outputs go to `results/`. Run these commands in the listed order:
+CPU only; outputs go to `results/`. Run these commands in the listed order. Later analyses and the figures read
+`results/main`, so keep the default output directory of `reproduce_analysis.sh`.
 
 ```bash
 bash vtrust/analysis/reproduce_analysis.sh       # main results -> results/main
@@ -98,9 +101,9 @@ Further analyses per paper part, after the block above (modules take the prefix 
 | Table 2 (last ten trials) | `analysis.analyze_truncation`, `analysis.analyze_decomposition` |
 | Appendix B (original study vs. ours) | `analysis.analyze_volatility --reference` |
 | Appendix D (rules, Bayesian volatility learner) | `cognitive.design_sim`, `cognitive.design_sim_runner_rule`, `analysis.analyze_volatility --reference` |
-| Appendix F (kernels, synthetic recovery, constant-rate learner) | `analysis.analyze_mechanism runs/*/rob_full --validate --tag robust_mechanism`; `analysis.analyze_volatility runs/qwen3vl8b/ho_full_text runs/qwen3vl8b/ho_full_coded` |
+| Appendix F (kernels, synthetic recovery, constant-rate learner) | `analysis.analyze_mechanism runs/*/rob_full --validate --tag robust_mechanism --out-dir results/main`; `analysis.analyze_volatility runs/qwen3vl8b/ho_full_text runs/qwen3vl8b/ho_full_coded` |
 | Appendix H (human comparison) | `psych101.analyze_xiong --results ... --human-long` (above); `psych101.analyze_xiong --calibrate 200 --calib-budget-min 0` |
-| Appendix J (reasoning mode) | `analysis.analyze_thinking runs/qwen3vl8b_thinking --out-dir results/thinking` |
+| Discussion (reasoning-enabled Qwen3-VL-8B-Thinking check) | `analysis.analyze_thinking runs/qwen3vl8b_thinking --out-dir results/thinking` |
 | Appendix K | `analysis.analyze_followup`, `analysis.analyze_posthoc` (above); `analysis.analyze_prompt_interaction`, `analysis.analyze_truncation`, `analysis.analyze_decomposition`, `analysis.analyze_online`, `analysis.analyze_online_explore`, then `analysis.analyze_final_checks` |
 
 ## Make figures

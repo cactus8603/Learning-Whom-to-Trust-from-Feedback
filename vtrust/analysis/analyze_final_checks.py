@@ -18,6 +18,7 @@ psych101_slope
 Usage: python -m vtrust.analysis.analyze_final_checks
 Writes results/final_checks/final_checks.json and summary.md.
 """
+import argparse
 import json
 import sys
 from collections import defaultdict
@@ -329,4 +330,5 @@ def main():
 
 
 if __name__ == '__main__':
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     main()

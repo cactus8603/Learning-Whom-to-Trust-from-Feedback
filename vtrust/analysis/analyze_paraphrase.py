@@ -6,7 +6,8 @@ some prompt parts only (header = task description, lines = history lines and cou
 lines and question; e.g. compact_lines, compact_header_lines).
 
 Run locations: runs/<model>/dev_full_text, dev_full_rawcoded, dev_full_coded, dev_sum_all (orig) and
-runs/<model>/para_<wording>_<fmt> (other wordings).
+runs/<model>/para_<wording>_<fmt> (other wordings). The development jobs in vtrust/jobs/jobs.jsonl cover the orig
+runs for the two 8B models only, so other models' "orig" rows appear only if such runs are present.
 For each model x wording with all formats present: analyze_main.py and analyze_mechanism.py (exploratory --partial
 is only used with --partial), then a table of accuracy per format, summary - raw gap, positions, the
 copy-previous-outcome weight and kappa under the raw history, summary-rule agreement, and, where the 2x2x2 design

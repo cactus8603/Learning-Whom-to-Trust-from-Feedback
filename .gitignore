@@ -7,7 +7,6 @@ __pycache__/
 runs/
 runs_api/
 # Downloaded / regenerated data
-data/natural_images_v1/images*/
 data/psych101/
 # API keys
 *.key
